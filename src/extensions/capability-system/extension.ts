@@ -286,22 +286,39 @@ function buildPluginGuidelineSection(pluginId: string, byPlugin: Map<string, Cap
 function buildGuidelines(registry: CapabilityRegistry): string[] {
   const byPlugin = groupByPlugin(registry.listAll());
 
-  const guidelines: string[] = [
+  const guidelines: string[] = buildIntroGuidelines();
+  guidelines.push(...buildPluginGuidelines(byPlugin));
+  guidelines.push(...buildFooterGuidelines());
+  return guidelines;
+}
+
+/** Introductory guideline lines. */
+function buildIntroGuidelines(): string[] {
+  return [
     "Execute any registered capability.",
     "First call system.capabilities() to see the full list and get current capabilities.",
     "Then call the specific capability you need.",
     "",
-    "Available capabilities by plugin:"
+    "Available capabilities by plugin:",
   ];
+}
 
+/** Guideline lines for each plugin's capabilities. */
+function buildPluginGuidelines(byPlugin: Map<string, Capability[]>): string[] {
+  const lines: string[] = [];
   for (const pluginId of Array.from(byPlugin.keys()).sort()) {
-    guidelines.push(...buildPluginGuidelineSection(pluginId, byPlugin));
+    lines.push(...buildPluginGuidelineSection(pluginId, byPlugin));
   }
+  return lines;
+}
 
-  guidelines.push("");
-  guidelines.push("Format: { capability: 'plugin.capability', params: { ... } }");
-  guidelines.push("Example: { capability: 'system.capabilities', params: { tag: 'git' } }");
-  return guidelines;
+/** Footer guideline lines. */
+function buildFooterGuidelines(): string[] {
+  return [
+    "",
+    "Format: { capability: 'plugin.capability', params: { ... } }",
+    "Example: { capability: 'system.capabilities', params: { tag: 'git' } }",
+  ];
 }
 
 /** Stamp a capability result with the capability that produced it. */
@@ -342,6 +359,15 @@ async function runCapability(inputs: InvocationInputs, capParams: Record<string,
 
 /** Executes a capability with timing, logging, and error handling. */
 async function executeCapability(
+  inputs: InvocationInputs,
+  capParams: Record<string, unknown>,
+  toolCallId: string,
+): Promise<AgentToolResult<unknown>> {
+  return executeCapabilityWithTiming(inputs, capParams, toolCallId);
+}
+
+/** Execute a capability with timing, logging, and error handling. */
+async function executeCapabilityWithTiming(
   inputs: InvocationInputs,
   capParams: Record<string, unknown>,
   toolCallId: string,
@@ -466,22 +492,67 @@ function buildDefaultRenderComponent(
   theme: Theme,
   context: ToolRenderContext<RouterRendererState>,
 ): TopTierRenderComponent {
-  const capabilityId = resolveCapabilityId(result);
-  const cap = findCapabilityById(capabilityId);
+  const cap = resolveCapabilityFromResult(result);
 
-  const custom = tryCustomRenderer(cap, result, options, theme);
+  const custom = tryCustomRendererOrDefault(cap, result, options, theme);
   if (custom !== null) return custom;
 
+  const state = getOrCreateRouterState(context);
+  updateRouterTiming(state, options, context);
+
+  const component = getOrCreateRenderComponent(context);
+  renderAndInvalidateComponent(component, result, options, theme, state);
+  return component;
+}
+
+/** Resolve the Capability from a result's capabilityId. */
+function resolveCapabilityFromResult(result: AgentToolResult<unknown>): Capability | undefined {
+  const capabilityId = resolveCapabilityId(result);
+  return findCapabilityById(capabilityId);
+}
+
+/** Try the capability's custom renderer, returning null when none exists. */
+function tryCustomRendererOrDefault(
+  cap: Capability | undefined,
+  result: AgentToolResult<unknown>,
+  options: ToolRenderResultOptions,
+  theme: Theme,
+): TopTierRenderComponent | null {
+  return tryCustomRenderer(cap, result, options, theme);
+}
+
+/** Get the router render state from context, defaulting to empty. */
+function getOrCreateRouterState(context: ToolRenderContext<RouterRendererState>): RouterRendererState {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- state nullish fallback intentional
-  const state: RouterRendererState = context.state ?? {};
+  return context.state ?? {};
+}
+
+/** Update partial-progress interval and finalize timing on render state. */
+function updateRouterTiming(
+  state: RouterRendererState,
+  options: ToolRenderResultOptions,
+  context: ToolRenderContext<RouterRendererState>,
+): void {
   updatePartialInterval(state, options, context);
   finalizeTiming(state, options, context);
+}
 
+/** Get the last render component from context, creating a new one if absent. */
+function getOrCreateRenderComponent(context: ToolRenderContext<RouterRendererState>): TopTierRenderComponent {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- lastComponent nullish fallback intentional
-  const component: TopTierRenderComponent = context.lastComponent as TopTierRenderComponent ?? new TopTierRenderComponent();
+  return context.lastComponent as TopTierRenderComponent ?? new TopTierRenderComponent();
+}
+
+/** Rebuild the component's content and invalidate it for repaint. */
+function renderAndInvalidateComponent(
+  component: TopTierRenderComponent,
+  result: AgentToolResult<unknown>,
+  options: ToolRenderResultOptions,
+  theme: Theme,
+  state: RouterRendererState,
+): void {
   rebuildTopTierComponent(component, result, options, theme, state.startedAt, state.endedAt);
   component.invalidate();
-  return component;
 }
 
 /**

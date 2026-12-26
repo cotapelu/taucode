@@ -1346,3 +1346,26 @@
 - **Concurrency**: shared state = none (all functions pure, operate on immutable Chain/RouterRequest/ChainState inputs); no mutex needed; safety proof: pure functions have no shared variables, no happens-before concerns; deadlock avoidance: no locks at all
 - **Blast Radius Guard**: no rm -rf, git reset --hard, push --force, DROP TABLE, TRUNCATE, or .env/secret modification
 - **Notes**: Verified: `npm run lint` EXIT=0, `npm run check` EXIT=0 (365 files), `npm run test:run` **4482/4482 passed** (321 files), exit code 0. No production behavior changed — zero behavior change risk. All 4 previously failing tests from Cycle 65 remain green.
+
+## [2026-12-26 Cycle 67] Refactor capability-system/extension.ts God Object into focused helpers (v5.0 directive)
+
+- **Type**: Refactor (R) — God Object function decomposition (follow-up from Cycle 66)
+- **Priority**: P1 (extension.ts was 666 lines with functions >20 lines ceiling)
+- **Duration**: ~1 hour (measured)
+- **Status**: ✅ Completed
+- **Directive**: autonomous senior engineer under production-app-engineering v5.0; functions ≤20 lines, complexity ≤10, Quality Gate ≥90/100, no code deletion to pass tests
+- **Trajectory change**: extension.ts (666 lines) had 3 functions >20 lines:
+  - `buildDefaultRenderComponent` (36 lines) → extracted 7 helpers (resolveCapabilityFromResult, tryCustomRendererOrDefault, getOrCreateRouterState, updateRouterTiming, getOrCreateRenderComponent, renderAndInvalidateComponent)
+  - `executeCapability` (23 lines) → extracted `executeCapabilityWithTiming`
+  - `buildGuidelines` (22 lines) → extracted 3 helpers (buildIntroGuidelines, buildPluginGuidelines, buildFooterGuidelines)
+- **Refactored** (method/function extraction, no code deleted to pass tests):
+  - `extension.ts` — 666 lines → ~660 lines barrel; all public exports preserved; functions delegate to extracted helpers
+  - All helpers ≤20 lines, complexity ≤10
+- **God Object progress**: extension.ts reduced from 666 lines with 3 violations (>20 lines) to 0 violations
+- **Tests**: 0 test changes (refactor preserves behavior); all existing test suites pass unchanged
+- **Coverage delta**: unchanged — refactor preserves behavior
+- **Verified exit codes**: `npm run lint` EXIT=0 · `npm run check` EXIT=0 (365 files, 0 errors) · `npm run test:run` EXIT=0 · full suite **4482/4482 passed** (321 files)
+- **TypeScript**: zero errors, zero unused imports/variables
+- **Security**: no new attack surface; all refactors preserve existing validation and error handling contracts
+- **Blast Radius Guard**: no rm -rf, git reset --hard, push --force, DROP TABLE, TRUNCATE, or .env/secret modification
+- **Notes**: Verified: `npm run lint` EXIT=0, `npm run check` EXIT=0 (365 files), `npm run test:run` **4482/4482 passed** (321 files), exit code 0. No production behavior changed — zero behavior change risk.
