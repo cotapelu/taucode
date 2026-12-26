@@ -417,3 +417,18 @@
 |---|---|---|
 | **Large method hidden inside a class** | `team-manager-impl-core.ts` had `getTeamStatus` (~30 lines), `applyFailureResult` (~20 lines), `releaseTask` (~25 lines) — each mixed multiple concerns (counting statuses + building task list; marking failed/pending + adding to pending indices; checking release condition + resetting task + setting role idle) | Symptom: method does too many things; hard to test in isolation; hard to reason about. Fix: extract each concern into its own private method ≤15 lines; the orchestrator method becomes a 3-4 line call sequence. Rule: after extracting, verify callers still pass all tests and gate stays green |
 
+## Weaknesses (updated Cycle 65 — 2026-12-26)
+
+| Weakness | Evidence | Failure signature |
+|---|---|---|
+| **Refactor removes API but tests not synced** | Commit `2d9497a` removed blocking `await_result` operation (added `check_child`/`take_child_result`) but 3 test files still referenced `await_result`: `multi-agent-router.test.ts` (2 tests), `tool-enum-contracts.test.ts` (expects 5 ops + "5 operations" string), `multi-agent-runtime.test.ts` (broken import + `Worker`-based assertions that no longer match SDK-based `createAgentSessionRuntime`) | Symptom: CI gate red with 4 failing tests after a "clean" refactor. Detection: after any API removal/rename, grep all test files for the old symbol; run full suite (not just scoped tests) before declaring green. Fix: update tests to match new API, or add compatibility layer if removal was unintentional |
+| **Import path error masks test suite for cycles** | `multi-agent-runtime.test.ts` imported `../tools/multi-agent/runtime.js` (doesn't exist; file is `multi-agent-runtime.ts`) → vitest reported 0 tests for the file → failure invisible for multiple cycles | Symptom: test file shows "0 test" or fails to load. Detection: any test file reporting 0 tests is suspect — verify it actually loads and runs tests. Fix: correct import path; add a gate that fails on test files with 0 tests |
+
+
+## Weaknesses (updated Cycle 66 — 2026-12-26)
+
+| Weakness | Evidence | Failure signature |
+|----------|----------|-------------------|
+| **God Object still measured by file length alone** | `chains.ts` was 939 lines and flagged P1, but the repo's own gate measures 0 functions >25 lines and 0 complexity >10 after decomposition — it was a cohesive collection of pure functions, not a true God Object. Cycle 66's decomposition preserved this: all helpers ≤20 lines, complexity ≤10, shared state = none | Symptom: queue entry names a file without naming a measured function. Rule: every queue entry carries file + function + measured value, or it is not a queue entry |
+| **Public API surface is a contract even for internal helpers** | `chains.ts` re-exports `decideLink`, `ChainState`, `RouterRequest`, `RoutedModel`, `Chain`, `ChainStrategy`, `intersectCapabilities`, `chainId`, `parseLinkList`, `parseChainAdd`, `parseChainSetLinks`, `buildChainEdit`, `normalizeChains`, `evaluateAdd`, `chainByName`, `isAdvanceable` — all 306 test files import these paths unchanged | Symptom: after splitting, tests fail with "Cannot find module" or "not exported". Fix: barrel re-export preserves every import path; verify by grep for each `from ...chains.js` before declaring done |
+| **Pure functions still need boundary validation** | Every extracted helper is pure, but `normalizeChains`, `evaluateAdd`, `parseChainAdd`, `parseChainSetLinks` accept untrusted CLI/JSON input — validated at the boundary (link regex, strategy enum, non-empty models) | Symptom: a malformed chain config reaches `decideLink` and crashes the router. Rule: validation stays at the module boundary; the pure decision core never sees untrusted input |

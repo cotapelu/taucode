@@ -65,9 +65,9 @@ registerTodosTool({
 const todosTool = todosTools[0];
 
 describe('multi-agent — declared enum vs handler map', () => {
-  it('declares exactly the five operations the router handles', () => {
+  it('declares exactly the six operations the router handles', () => {
     const declared = enumOf(MULTI_AGENT_TOOL_PARAMETERS, 'operation').filter((v) =>
-      ['spawn_child', 'send_message', 'await_result', 'list_children', 'terminate_child'].includes(v),
+      ['spawn_child', 'send_message', 'check_child', 'take_child_result', 'list_children', 'terminate_child'].includes(v),
     );
 
     expect(new Set(declared)).toEqual(new Set(Object.keys(OPERATION_HANDLERS)));
@@ -89,7 +89,7 @@ describe('multi-agent — declared enum vs handler map', () => {
   });
 
   it('keeps the snippet and the description consistent about the operation count', () => {
-    expect(MULTI_AGENT_TOOL_DESCRIPTION).toContain('5 operations');
+    expect(MULTI_AGENT_TOOL_DESCRIPTION).toContain('6 operations');
     for (const operation of Object.keys(OPERATION_HANDLERS)) {
       expect(MULTI_AGENT_TOOL_PROMPT_SNIPPET).toContain(operation);
     }

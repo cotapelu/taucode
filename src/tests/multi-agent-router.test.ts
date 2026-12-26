@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const parentTools = {
   spawnChild: vi.fn(),
   sendMessage: vi.fn(),
-  awaitResult: vi.fn(),
+  takeChildResult: vi.fn(),
   listChildren: vi.fn(),
   terminateChild: vi.fn(),
 };
@@ -92,18 +92,20 @@ describe("multi-agent operations", () => {
     ).rejects.toThrow("message is required for send_message");
   });
 
-  it("awaits a result with the given timeout", async () => {
-    parentTools.awaitResult.mockResolvedValue(textResult("Result received", null));
+  it("takes a child result", async () => {
+    parentTools.takeChildResult.mockResolvedValue(
+      textResult("Result received", { status: "completed", output: "done" }),
+    );
 
-    await executeOperation({ operation: "await_result", childId: "c1", timeoutMs: 500 });
+    await executeOperation({ operation: "take_child_result", childId: "c1" });
 
-    expect(parentTools.awaitResult).toHaveBeenCalledWith({ childId: "c1", timeoutMs: 500 });
+    expect(parentTools.takeChildResult).toHaveBeenCalledWith({ childId: "c1" });
   });
 
-  it("requires a child id for await_result", async () => {
-    await expect(executeOperation({ operation: "await_result" })).rejects.toThrow(
-      "childId is required for await_result",
-    );
+  it("requires a child id for take_child_result", async () => {
+    await expect(
+      executeOperation({ operation: "take_child_result" }),
+    ).rejects.toThrow("childId is required for take_child_result");
   });
 
   it("lists the children", async () => {
