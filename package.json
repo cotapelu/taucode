@@ -8,7 +8,8 @@
     "node": ">=22.19.0"
   },
   "bin": {
-    "taucode": "dist/cli.mjs"
+    "taucode": "dist/cli.mjs",
+    "tau": "dist/cli.mjs"
   },
   "files": [
     "dist",
