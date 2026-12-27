@@ -1,1 +1,0 @@
-export { t as collectMatches, n as createCollectMatchesVisitor, r as getMatchInfo, i as getParentContainer, a as matchCall, o as matchClass, s as matchEnum, c as matchFunction, l as matchInterface, u as matchMethod, d as matchTypeAlias, f as matchVariable, p as recordMatch, m as toMatch } from "../../../../../ast-query-match-c7Y37H1g.mjs";

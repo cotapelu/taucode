@@ -29,4 +29,5 @@ eslint.config.js
 .nyc_output
 .tmp/
 --version/
+node_modules/
 vendor/

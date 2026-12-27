@@ -40,7 +40,7 @@
     "observability-check": "tsx scripts/observability-check.ts",
     "pii-scan": "tsx scripts/pii-scan.ts",
     "quality-functions": "tsx scripts/find-long-functions.mjs",
-    "prepare": "echo 'dist/ included in repo, skip build'"
+    "prepare": "husky"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "^1.12.0",

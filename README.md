@@ -31,6 +31,12 @@ Cài đặt nhanh bằng npm:
 npm i -g github:cotapelu/taucode
 ```
 
+Hoặc cài từ bản build đã sẵn sàng trên GitHub Releases:
+
+```bash
+npm i -g https://github.com/cotapelu/taucode/releases/latest/download/taucode.tgz
+```
+
 Sau đó chạy:
 
 ```bash
