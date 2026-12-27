@@ -40,7 +40,7 @@
     "observability-check": "tsx scripts/observability-check.ts",
     "pii-scan": "tsx scripts/pii-scan.ts",
     "quality-functions": "tsx scripts/find-long-functions.mjs",
-    "release": "npm run build && npm pack && echo \"Release ready: upload taucode-*.tgz to GitHub Releases\"",
+    "release": "npm run build && npm pack && VERSION=$(node -p \"require('./package.json').version\") && FILE=taucode-$VERSION.tgz && (gh release create v$VERSION $FILE --title \"Release v$VERSION\" --notes \"Release v$VERSION\" 2>/dev/null || gh release upload v$VERSION $FILE --clobber) && echo \"Release ready: https://github.com/cotapelu/taucode/releases/latest/download/taucode.tgz\"",
     "prepare": "husky"
   },
   "dependencies": {
