@@ -1,16 +1,15 @@
-#!/usr/bin/env bash
+#!/usr/bin/env sh
 set -e
 
 # Kiểm tra xem có tag nào được push không
 has_tag=false
 while read local_ref local_sha remote_ref remote_sha; do
-  if [[ "$remote_ref" == refs/tags/* ]]; then
-    has_tag=true
-    break
-  fi
+  case "$remote_ref" in
+    refs/tags/*) has_tag=true; break ;;
+  esac
 done
 
-if $has_tag; then
+if [ "$has_tag" = true ]; then
   echo "🚀 Detected tag push, running release..."
   npm run release
 else
