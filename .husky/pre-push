@@ -1,17 +1,20 @@
 #!/usr/bin/env sh
 set -e
 
-# Kiểm tra xem có tag nào được push không
-has_tag=false
+# Đọc version từ tag được push
+tag_version=""
 while read local_ref local_sha remote_ref remote_sha; do
   case "$remote_ref" in
-    refs/tags/*) has_tag=true; break ;;
+    refs/tags/v*) tag_version="${remote_ref#refs/tags/v}"; break ;;
   esac
 done
 
-if [ "$has_tag" = true ]; then
-  echo "🚀 Detected tag push, running release..."
-  npm run release
+if [ -n "$tag_version" ]; then
+  echo "🚀 Detected tag v$tag_version, building release assets..."
+  npm run build
+  npm pack
+  echo "📦 Release assets ready: taucode-$tag_version.tgz"
+  echo "👉 Sau khi push xong, chạy: npm run release"
 else
-  echo "⏩ No tag pushed, skipping release."
+  echo "⏩ No tag pushed, skipping release build."
 fi
