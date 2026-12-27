@@ -1,6 +1,74 @@
 import type { ToolDefinition, AgentToolResult, AgentToolUpdateCallback, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import type { MultiSessionManager } from './manager.js';
-import { operationCreate, operationSwitch, operationList, operationInfo, operationRename, operationTag, operationDelete, operationExport, operationTree, operationHistory, operationStatus, operationDiagnostics, operationCleanup, operationPrepareChild, operationChildRead, operationChildWrite, operationParentRead, operationCompleteChild, } from './operations/index.js';
+import {
+  operationCreate, operationSwitch, operationList, operationInfo, operationRename, operationTag,
+  operationDelete, operationExport, operationTree, operationHistory, operationStatus,
+  operationDiagnostics, operationCleanup, operationPrepareChild, operationChildRead,
+  operationChildWrite, operationParentRead, operationCompleteChild,
+} from './operations/index.js';
+import {
+  operationBuildSessionContext, operationBuildSessionProjection, operationBuildContextEntries,
+  operationAppendMessage, operationAppendThinkingLevelChange, operationAppendModelChange,
+  operationAppendUsage, operationAppendCompaction, operationAppendCustomEntry,
+  operationAppendSessionInfo, operationAppendCustomMessageEntry, operationAppendContextEdit,
+  operationAppendLabelChange,
+} from './operations/context.js';
+import {
+  operationGetActiveToolNames, operationGetAllTools, operationGetToolDefinition,
+  operationGetExtensionRunner, operationIsStreaming, operationIsIdle, operationIsCompacting,
+  operationIsRetrying, operationAbort, operationWaitForIdleAgent, operationSessionSetModel,
+  operationSessionCycleModel, operationSessionSetThinkingLevel, operationSessionCycleThinkingLevel,
+  operationGetAvailableThinkingLevels, operationSupportsThinking,
+} from './operations/agent-tools-state.js';
+import {
+  operationSessionSendUserMessage, operationSessionSendCustomMessage, operationSessionSteer,
+  operationSessionFollowUp, operationSessionClearQueue, operationPendingMessageCount,
+  operationGetSteeringMessages, operationGetFollowUpMessages, operationSessionRecordBashResult,
+  operationSessionAbortBash, operationIsBashRunning, operationHasPendingBashMessages,
+  operationGetUserMessagesForForking, operationGetContextUsage, operationGetLastAssistantText,
+  operationCreateReplacedSessionContext, operationHasExtensionHandlers,
+} from './operations/agent-messaging.js';
+import {
+  operationSessionSetCacheWarmingMode, operationGetCacheWarmingStatus,
+  operationSessionSetAutoCompactionEnabled, operationAutoCompactionEnabled,
+  operationSessionAbortCompaction, operationSessionAbortBranchSummary,
+  operationSessionSetAutoRetryEnabled, operationAutoRetryEnabled, operationSessionAbortRetry,
+  operationGetModelFallbackMessage, operationGetThinkingLevel, operationGetRoutedModel,
+  operationGetCallableToolNames, operationSessionSetActiveToolsByName,
+  operationGetSteeringMode, operationGetFollowUpMode, operationGetScopedModels,
+  operationSessionSetScopedModels, operationGetPromptTemplates, operationSessionSetSteeringMode,
+  operationSessionSetFollowUpMode,
+} from './operations/agent-cache-getters.js';
+import {
+  operationBranch, operationResetLeaf, operationBranchWithSummary, operationCreateBranchedSession,
+} from './operations/branch.js';
+import {
+  operationGetEntry, operationGetEntryChildren, operationGetEntryLabel, operationGetEntryBranch,
+  operationGetSessionEntryTree, operationGetSessionHeader, operationGetLeafEntry,
+  operationGetEntryCount,
+} from './operations/entry.js';
+import { operationFork } from './operations/fork.js';
+import { operationImportFromJsonl } from './operations/import.js';
+import {
+  operationSetBeforeSessionInvalidate, operationSetRebindSession,
+  operationTakeUnreportedDiagnostics, operationSwitchSessionExtended,
+  operationNewSessionExtended,
+} from './operations/lifecycle.js';
+import { operationNavigateTree } from './operations/navigate.js';
+import {
+  operationGetRuntimeCwd, operationGetRuntimeServices, operationGetRuntimeDiagnostics,
+  operationSessionSubscribe, operationSessionExecuteBash, operationSessionCompact,
+  operationSessionManagerCreate, operationSessionManagerOpen, operationSessionManagerContinueRecent,
+  operationSessionManagerInMemory, operationSessionManagerForkFrom, operationSessionManagerList,
+  operationSessionManagerListAll, operationSessionManagerFindById,
+} from './operations/runtime.js';
+import {
+  operationGetSessionName, operationGetEntries, operationGetLeafId, operationSetSessionFile,
+  operationGetSession, operationGetSessionMessages, operationGetSessionId, operationGetSessionFile,
+  operationGetSessionModel, operationGetSessionStats, operationSessionRefreshContext,
+  operationSessionPrompt, operationSessionExportJsonl, operationSessionExportHtml,
+  operationSessionSetName, operationDisposeRuntime, operationReload, operationWaitForIdle,
+} from './operations/session-direct.js';
 import { formatListOutput } from './utils.js';
 import { SESSION_TOOL_DESCRIPTION, SESSION_TOOL_PROMPT_SNIPPET, SESSION_TOOL_PROMPT_GUIDELINES, SESSION_TOOL_PARAMETERS, } from './definition.js';
 
@@ -58,10 +126,20 @@ function buildListOp(mgr: MultiSessionManager): OpDef {
   };
 }
 
-function buildPrepareChildOp(): OpDef {
+function buildGuardOps(_mgr: MultiSessionManager): OpMap {
   return {
-    guard: buildPrepareChildGuard,
-    handler: async (_m, p) => await buildPrepareChildHandler(_m, p),
+    prepare_child: {
+      guard: buildPrepareChildGuard,
+      handler: async (_m, p) => await buildPrepareChildHandler(_m, p),
+    },
+    child_write: {
+      guard: buildChildWriteGuard,
+      handler: async (m, p) => await buildChildWriteHandler(m, p),
+    },
+    parent_read: {
+      guard: buildParentReadGuard,
+      handler: async (m, p) => await buildParentReadHandler(m, p),
+    },
   };
 }
 
@@ -92,13 +170,6 @@ async function buildPrepareChildHandler(_m: MultiSessionManager, p: SessionParam
   });
 }
 
-function buildChildWriteOp(): OpDef {
-  return {
-    guard: buildChildWriteGuard,
-    handler: async (m, p) => await buildChildWriteHandler(m, p),
-  };
-}
-
 function buildChildWriteGuard(p: SessionParams): void {
   if (typeof p['content'] !== 'string') throw new Error('content is required for child_write');
 }
@@ -113,13 +184,6 @@ async function buildChildWriteHandler(m: MultiSessionManager, p: SessionParams):
   return await operationChildWrite(m, params);
 }
 
-function buildParentReadOp(): OpDef {
-  return {
-    guard: buildParentReadGuard,
-    handler: async (m, p) => await buildParentReadHandler(m, p),
-  };
-}
-
 function buildParentReadGuard(p: SessionParams): void {
   if (typeof p['sessionId'] !== 'string') throw new Error('sessionId is required for parent_read');
 }
@@ -128,11 +192,191 @@ async function buildParentReadHandler(m: MultiSessionManager, p: SessionParams):
   return await operationParentRead(m, { sessionId: p['sessionId'] as string });
 }
 
-function buildGuardOps(_mgr: MultiSessionManager): OpMap {
+/* ── Context operations ───────────────────────────────────────── */
+
+function buildContextOps(_mgr: MultiSessionManager): OpMap {
   return {
-    prepare_child: buildPrepareChildOp(),
-    child_write: buildChildWriteOp(),
-    parent_read: buildParentReadOp(),
+    buildSessionContext: { sync: true, handler: (m, p) => operationBuildSessionContext(m, p) },
+    buildSessionProjection: { sync: true, handler: (m, p) => operationBuildSessionProjection(m, p) },
+    buildContextEntries: { sync: true, handler: (m, p) => operationBuildContextEntries(m, p) },
+    appendMessage: { handler: (m, p) => operationAppendMessage(m, { role: p['role'] as string, content: p['content'] as string }) },
+    appendThinkingLevelChange: { handler: (m, p) => operationAppendThinkingLevelChange(m, { thinkingLevel: p['thinkingLevel'] as string }) },
+    appendModelChange: { handler: (m, p) => operationAppendModelChange(m, { provider: p['provider'] as string, modelId: p['modelId'] as string }) },
+    appendUsage: { handler: (m, p) => operationAppendUsage(m, { kind: p['kind'] as string, provider: p['provider'] as string, model: p['model'] as string, usage: p['usageObj'], note: p['note'] as string }) },
+    appendCompaction: { handler: (m, p) => operationAppendCompaction(m, { summary: p['summary'] as string, firstKeptEntryId: p['firstKeptEntryId'] as string | null, tokensBefore: p['tokensBefore'] as number, details: p['details'], fromHook: p['fromHook'] as boolean, usage: p['usage'] }) },
+    appendCustomEntry: { handler: (m, p) => operationAppendCustomEntry(m, { customType: p['customType'] as string, data: p['data'] }) },
+    appendSessionInfo: { handler: (m, p) => operationAppendSessionInfo(m, { name: p['name'] as string }) },
+    appendCustomMessageEntry: { handler: (m, p) => operationAppendCustomMessageEntry(m, { customType: p['customType'] as string, content: p['content'], display: p['display'] as boolean, details: p['details'] }) },
+    appendContextEdit: { handler: (m, p) => operationAppendContextEdit(m, { targetId: p['targetId'] as string, replacement: p['replacement'] as { content: unknown } | null }) },
+    appendLabelChange: { handler: (m, p) => { const lp: { targetId: string; label?: string } = { targetId: p['targetId'] as string }; if (p['label'] !== undefined) lp.label = p['label'] as string; return operationAppendLabelChange(m, lp); } },
+  };
+}
+
+/* ── Agent tools/state operations ─────────────────────────────── */
+
+function buildAgentToolsStateOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    getActiveToolNames: { sync: true, handler: (m, p) => operationGetActiveToolNames(m, p) },
+    getAllTools: { sync: true, handler: (m, p) => operationGetAllTools(m, p) },
+    getToolDefinition: { sync: true, handler: (m, p) => operationGetToolDefinition(m, p) },
+    getExtensionRunner: { sync: true, handler: (m, p) => operationGetExtensionRunner(m, p) },
+    isStreaming: { sync: true, handler: (m, p) => operationIsStreaming(m, p) },
+    isIdle: { sync: true, handler: (m, p) => operationIsIdle(m, p) },
+    isCompacting: { sync: true, handler: (m, p) => operationIsCompacting(m, p) },
+    isRetrying: { sync: true, handler: (m, p) => operationIsRetrying(m, p) },
+    abort: { handler: (m, p) => operationAbort(m, p) },
+    waitForIdleAgent: { sync: true, handler: (m, p) => operationWaitForIdleAgent(m, p) },
+    sessionSetModel: { handler: (m, p) => operationSessionSetModel(m, { modelId: p['modelId'] as string, persist: p['persist'] as boolean }) },
+    sessionCycleModel: { handler: (m, p) => operationSessionCycleModel(m, { direction: p['direction'] as 'forward' | 'backward' }) },
+    sessionSetThinkingLevel: { handler: (m, p) => operationSessionSetThinkingLevel(m, { level: p['level'] as string, persist: p['persist'] as boolean }) },
+    sessionCycleThinkingLevel: { sync: true, handler: (m, p) => operationSessionCycleThinkingLevel(m, p) },
+    getAvailableThinkingLevels: { sync: true, handler: (m, p) => operationGetAvailableThinkingLevels(m, p) },
+    supportsThinking: { sync: true, handler: (m, p) => operationSupportsThinking(m, p) },
+  };
+}
+
+/* ── Agent messaging operations ───────────────────────────────── */
+
+function buildAgentMessagingOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    sessionSendUserMessage: { handler: (m, p) => operationSessionSendUserMessage(m, { content: p['content'] as string, deliverAs: p['deliverAs'] as 'steer' | 'followUp' }) },
+    sessionSendCustomMessage: { handler: (m, p) => operationSessionSendCustomMessage(m, { customType: p['customType'] as string, content: p['content'] as never, display: p['display'] as boolean, details: p['details'] }) },
+    sessionSteer: { handler: (m, p) => operationSessionSteer(m, { text: p['text'] as string }) },
+    sessionFollowUp: { handler: (m, p) => operationSessionFollowUp(m, { text: p['text'] as string }) },
+    sessionClearQueue: { sync: true, handler: (m, p) => operationSessionClearQueue(m, p) },
+    pendingMessageCount: { sync: true, handler: (m, p) => operationPendingMessageCount(m, p) },
+    getSteeringMessages: { sync: true, handler: (m, p) => operationGetSteeringMessages(m, p) },
+    getFollowUpMessages: { sync: true, handler: (m, p) => operationGetFollowUpMessages(m, p) },
+    sessionRecordBashResult: { handler: (m, p) => operationSessionRecordBashResult(m, { command: p['command'] as string, result: p['result'], excludeFromContext: p['excludeFromContext'] as boolean }) },
+    sessionAbortBash: { sync: true, handler: (m, p) => operationSessionAbortBash(m, p) },
+    isBashRunning: { sync: true, handler: (m, p) => operationIsBashRunning(m, p) },
+    hasPendingBashMessages: { sync: true, handler: (m, p) => operationHasPendingBashMessages(m, p) },
+    getUserMessagesForForking: { sync: true, handler: (m, p) => operationGetUserMessagesForForking(m, p) },
+    getContextUsage: { sync: true, handler: (m, p) => operationGetContextUsage(m, p) },
+    getLastAssistantText: { sync: true, handler: (m, p) => operationGetLastAssistantText(m, p) },
+    createReplacedSessionContext: { sync: true, handler: (m, p) => operationCreateReplacedSessionContext(m, p) },
+    hasExtensionHandlers: { handler: (m, p) => operationHasExtensionHandlers(m, { eventType: p['eventType'] as string }) },
+  };
+}
+
+/* ── Agent cache/getters operations ───────────────────────────── */
+
+function buildAgentCacheGettersOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    sessionSetCacheWarmingMode: { handler: (m, p) => operationSessionSetCacheWarmingMode(m, { mode: p['mode'] as string }) },
+    getCacheWarmingStatus: { sync: true, handler: (m, p) => operationGetCacheWarmingStatus(m, p) },
+    sessionSetAutoCompactionEnabled: { handler: (m, p) => operationSessionSetAutoCompactionEnabled(m, { enabled: p['enabled'] as boolean }) },
+    autoCompactionEnabled: { sync: true, handler: (m, p) => operationAutoCompactionEnabled(m, p) },
+    sessionAbortCompaction: { sync: true, handler: (m, p) => operationSessionAbortCompaction(m, p) },
+    sessionAbortBranchSummary: { sync: true, handler: (m, p) => operationSessionAbortBranchSummary(m, p) },
+    sessionSetAutoRetryEnabled: { handler: (m, p) => operationSessionSetAutoRetryEnabled(m, { enabled: p['enabled'] as boolean }) },
+    autoRetryEnabled: { sync: true, handler: (m, p) => operationAutoRetryEnabled(m, p) },
+    sessionAbortRetry: { sync: true, handler: (m, p) => operationSessionAbortRetry(m, p) },
+    getModelFallbackMessage: { sync: true, handler: (m, p) => operationGetModelFallbackMessage(m, p) },
+    getThinkingLevel: { sync: true, handler: (m, p) => operationGetThinkingLevel(m, p) },
+    getRoutedModel: { sync: true, handler: (m, p) => operationGetRoutedModel(m, p) },
+    getCallableToolNames: { sync: true, handler: (m, p) => operationGetCallableToolNames(m, p) },
+    sessionSetActiveToolsByName: { handler: (m, p) => operationSessionSetActiveToolsByName(m, { toolNames: p['toolNames'] as string[] }) },
+    getSteeringMode: { sync: true, handler: (m, p) => operationGetSteeringMode(m, p) },
+    getFollowUpMode: { sync: true, handler: (m, p) => operationGetFollowUpMode(m, p) },
+    getScopedModels: { sync: true, handler: (m, p) => operationGetScopedModels(m, p) },
+    sessionSetScopedModels: { handler: (m, p) => operationSessionSetScopedModels(m, { models: p['models'] as unknown[] }) },
+    getPromptTemplates: { sync: true, handler: (m, p) => operationGetPromptTemplates(m, p) },
+    sessionSetSteeringMode: { handler: (m, p) => operationSessionSetSteeringMode(m, { mode: p['mode'] as 'all' | 'one-at-a-time' }) },
+    sessionSetFollowUpMode: { handler: (m, p) => operationSessionSetFollowUpMode(m, { mode: p['mode'] as 'all' | 'one-at-a-time' }) },
+  };
+}
+
+/* ── Branch operations ────────────────────────────────────────── */
+
+function buildBranchOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    branch: { handler: (m, p) => operationBranch(m, { branchFromId: p['branchFromId'] as string }) },
+    resetLeaf: { sync: true, handler: (m, p) => operationResetLeaf(m, p) },
+    branchWithSummary: { handler: (m, p) => operationBranchWithSummary(m, { branchFromId: p['branchFromId'] as string, summary: p['summary'] as string, details: p['details'], fromHook: p['fromHook'] as boolean, usage: p['usage'] }) },
+    createBranchedSession: { handler: (m, p) => operationCreateBranchedSession(m, { leafId: p['leafId'] as string }) },
+  };
+}
+
+/* ── Entry operations ─────────────────────────────────────────── */
+
+function buildEntryOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    getEntry: { sync: true, handler: (m, p) => operationGetEntry(m, { id: p['id'] as string }) },
+    getEntryChildren: { sync: true, handler: (m, p) => operationGetEntryChildren(m, { parentId: p['parentId'] as string }) },
+    getEntryLabel: { sync: true, handler: (m, p) => operationGetEntryLabel(m, { id: p['id'] as string }) },
+    getEntryBranch: { sync: true, handler: (m, p) => operationGetEntryBranch(m, { fromId: p['fromId'] as string }) },
+    getSessionEntryTree: { sync: true, handler: (m, _p) => operationGetSessionEntryTree(m, {}) },
+    getSessionHeader: { sync: true, handler: (m, _p) => operationGetSessionHeader(m, {}) },
+    getLeafEntry: { sync: true, handler: (m, _p) => operationGetLeafEntry(m, {}) },
+    getEntryCount: { sync: true, handler: (m, _p) => operationGetEntryCount(m, {}) },
+  };
+}
+
+/* ── Fork / import / lifecycle / navigate / runtime / session-direct ─── */
+
+function buildForkImportOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    fork: { handler: (m, p) => operationFork(m, { entryId: p['entryId'] as string, position: p['position'] as 'before' | 'at', withSession: p['withSession'] as boolean }) },
+    importFromJsonl: { handler: (m, p) => operationImportFromJsonl(m, { inputPath: p['inputPath'] as string, cwdOverride: p['cwdOverride'] as string }) },
+    setBeforeSessionInvalidate: { sync: true, handler: (m, p) => operationSetBeforeSessionInvalidate(m, { callback: p['callback'] as string }) },
+    setRebindSession: { sync: true, handler: (m, p) => operationSetRebindSession(m, { callback: p['callback'] as string }) },
+    takeUnreportedDiagnostics: { sync: true, handler: (m, _p) => operationTakeUnreportedDiagnostics(m, {}) },
+  };
+}
+
+function buildSessionLifecycleOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    switchSessionExtended: { handler: (m, p) => operationSwitchSessionExtended(m, { sessionPath: p['sessionId'] as string, cwdOverride: p['cwdOverride'] as string, withSession: p['withSession'] as boolean, projectTrustContextFactory: p['projectTrustContextFactory'] as boolean }) },
+    newSessionExtended: { handler: (m, p) => operationNewSessionExtended(m, { parentSession: p['parentSession'] as string, setup: p['setup'] as boolean, withSession: p['withSession'] as boolean }) },
+    navigateTree: { handler: (m, p) => operationNavigateTree(m, { targetId: p['targetId'] as string, summarize: p['summarize'] as boolean, customInstructions: p['customInstructions'] as string, replaceInstructions: p['replaceInstructions'] as boolean, label: p['label'] as string }) },
+    sessionExecuteBash: { handler: (m, p) => operationSessionExecuteBash(m, { command: p['command'] as string, excludeFromContext: p['excludeFromContext'] as boolean }) },
+    sessionCompact: { handler: (m, p) => operationSessionCompact(m, { customInstructions: p['customInstructions'] as string }) },
+    sessionSubscribe: { handler: (m, _p) => operationSessionSubscribe(m, {}) },
+  };
+}
+
+function buildRuntimeOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    getRuntimeCwd: { sync: true, handler: (m, _p) => operationGetRuntimeCwd(m, {}) },
+    getRuntimeServices: { sync: true, handler: (m, _p) => operationGetRuntimeServices(m, {}) },
+    getRuntimeDiagnostics: { sync: true, handler: (m, _p) => operationGetRuntimeDiagnostics(m, {}) },
+  };
+}
+
+function buildSessionManagerOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    sessionManagerCreate: { handler: (m, p) => operationSessionManagerCreate(m, { cwd: p['cwd'] as string, sessionDir: p['sessionDir'] as string }) },
+    sessionManagerOpen: { handler: (m, p) => operationSessionManagerOpen(m, { sessionPath: p['sessionPath'] as string, sessionDir: p['sessionDir'] as string, cwdOverride: p['cwdOverride'] as string }) },
+    sessionManagerContinueRecent: { handler: (m, p) => operationSessionManagerContinueRecent(m, { cwd: p['cwd'] as string, sessionDir: p['sessionDir'] as string }) },
+    sessionManagerInMemory: { handler: (m, p) => operationSessionManagerInMemory(m, { cwd: p['cwd'] as string, entries: p['entries'] as unknown[] }) },
+    sessionManagerForkFrom: { handler: (m, p) => operationSessionManagerForkFrom(m, { sourcePath: p['sourcePath'] as string, targetCwd: p['targetCwd'] as string, sessionDir: p['sessionDir'] as string }) },
+    sessionManagerList: { handler: (m, p) => operationSessionManagerList(m, { cwd: p['cwd'] as string, sessionDir: p['sessionDir'] as string }) },
+    sessionManagerListAll: { sync: true, handler: (m, _p) => operationSessionManagerListAll(m, {}) },
+    sessionManagerFindById: { handler: (m, p) => operationSessionManagerFindById(m, { cwd: p['cwd'] as string, id: p['id'] as string, sessionDir: p['sessionDir'] as string }) },
+  };
+}
+
+function buildSessionDirectOps(_mgr: MultiSessionManager): OpMap {
+  return {
+    getSessionName: { sync: true, handler: (m, _p) => operationGetSessionName(m, {}) },
+    getEntriesDirect: { sync: true, handler: (m, _p) => operationGetEntries(m, {}) },
+    getLeafId: { sync: true, handler: (m, _p) => operationGetLeafId(m, {}) },
+    setSessionFile: { handler: (m, p) => operationSetSessionFile(m, { sessionFile: p['sessionFile'] as string }) },
+    getSession: { sync: true, handler: (m, _p) => operationGetSession(m, {}) },
+    getSessionMessages: { sync: true, handler: (m, _p) => operationGetSessionMessages(m, {}) },
+    getSessionId: { sync: true, handler: (m, _p) => operationGetSessionId(m, {}) },
+    getSessionFile: { sync: true, handler: (m, _p) => operationGetSessionFile(m, {}) },
+    getSessionModel: { sync: true, handler: (m, _p) => operationGetSessionModel(m, {}) },
+    getSessionStats: { sync: true, handler: (m, _p) => operationGetSessionStats(m, {}) },
+    sessionRefreshContext: { sync: true, handler: (m, _p) => operationSessionRefreshContext(m, {}) },
+    sessionPrompt: { handler: (m, p) => operationSessionPrompt(m, { mission: p['mission'] as string }) },
+    sessionExportJsonl: { handler: (m, p) => operationSessionExportJsonl(m, { outputPath: p['outputPath'] as string }) },
+    sessionExportHtml: { handler: (m, p) => operationSessionExportHtml(m, { outputPath: p['outputPath'] as string, themeName: p['themeName'] as string }) },
+    sessionSetName: { handler: (m, p) => operationSessionSetName(m, { name: p['name'] as string }) },
+    disposeRuntime: { handler: (m, _p) => operationDisposeRuntime(m, {}) },
+    reload: { sync: true, handler: (m, _p) => operationReload(m, {}) },
+    waitForIdle: { sync: true, handler: (m, _p) => operationWaitForIdle(m, {}) },
   };
 }
 
@@ -141,6 +385,17 @@ function buildOps(_mgr: MultiSessionManager): OpMap {
     ...buildBasicOps(),
     list: buildListOp(_mgr),
     ...buildGuardOps(_mgr),
+    ...buildContextOps(_mgr),
+    ...buildAgentToolsStateOps(_mgr),
+    ...buildAgentMessagingOps(_mgr),
+    ...buildAgentCacheGettersOps(_mgr),
+    ...buildBranchOps(_mgr),
+    ...buildEntryOps(_mgr),
+    ...buildForkImportOps(_mgr),
+    ...buildSessionLifecycleOps(_mgr),
+    ...buildRuntimeOps(_mgr),
+    ...buildSessionManagerOps(_mgr),
+    ...buildSessionDirectOps(_mgr),
   };
 }
 
