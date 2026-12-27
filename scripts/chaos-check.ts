@@ -199,7 +199,7 @@ function corruptStateFaults(agentDir: string): FaultResult[] {
 }
 
 function main(): void {
-  const agentDir = mkdtempSync(join(tmpdir(), 'rakuta-chaos-'));
+  const agentDir = mkdtempSync(join(tmpdir(), 'taucode-chaos-'));
   try {
     const results = [
       ...FAULTS.map((f) => runFault(f, agentDir)),

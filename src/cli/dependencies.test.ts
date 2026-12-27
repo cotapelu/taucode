@@ -17,7 +17,7 @@ vi.mock('./session-store.js', () => ({
 vi.mock('../utils/package-root.js', () => ({
   findPackageRoot: vi.fn(() => '/home/user/project'),
 }));
-vi.mock('../utils/program-name.js', () => ({ readProgramName: vi.fn(() => 'rakuta') }));
+vi.mock('../utils/program-name.js', () => ({ readProgramName: vi.fn(() => 'taucode') }));
 vi.mock('./run.js', () => ({ CliOptions: {}, CliDependencies: {}, SessionOperations: {} }));
 
 const { dirname, join } = await import('node:path');

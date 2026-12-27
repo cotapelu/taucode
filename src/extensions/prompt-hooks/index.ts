@@ -1,9 +1,9 @@
 /**
- * Prompt Hooks Module - Central Entry Point (merged tau + rakuta)
+ * Prompt Hooks Module - Central Entry Point (merged tau + taucode)
  *
  * Re-exports both extension entry points:
  *  - `prompt-hooks.ts`        (tau): the /prompt slash command family
- *  - `prompt-hook-extension.ts` (rakuta): the /goal command family
+ *  - `prompt-hook-extension.ts` (taucode): the /goal command family
  */
 
 import promptHookExtension from './prompt-hooks.js';

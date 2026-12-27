@@ -149,7 +149,7 @@ export default defineConfig({
     },
     // ESLint plugins loadable by oxlint (Node >= 22.18 type-strips TS plugins).
     plugins: ['import', 'node', 'typescript', 'unicorn', 'oxc'],
-    // Custom domain plugin (create ./eslint-plugin-rakuta/index.ts when ready).
+    // Custom domain plugin (create ./eslint-plugin-taucode/index.ts when ready).
     jsPlugins: [],
     ignorePatterns: [
       'dist/**',
@@ -173,7 +173,7 @@ export default defineConfig({
       'tmp',
       'dspi-ofm-*',
       '**/dspi-ofm-*/**',
-      'eslint-plugin-rakuta/**',
+      'eslint-plugin-taucode/**',
       // Standalone mutation harness: type-aware pass reports a spurious TS1005
       // although `tsc --noEmit` is clean; keep it out of the lint gate.
       'scripts/mutation-check.ts',

@@ -135,7 +135,7 @@ module.exports = {
     // ============================================================
     // CUSTOM ARCHITECTURE RULES — calibrated to THIS repo's actual architecture.
     //
-    // NOTE (ADR-0001): rakuta is a CLI/SDK plugin host, NOT a modular monolith.
+    // NOTE (ADR-0001): taucode is a CLI/SDK plugin host, NOT a modular monolith.
     // There are no Domain/Application/Infrastructure layers and no per-module
     // packages, so the layer-boundary rules from FULL.md §3 do not apply and are
     // intentionally NOT encoded here (aspirational rules that match zero paths

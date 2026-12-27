@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * Piclaw Extensions - Factory Module (Merged: tau + rakuta)
+ * Piclaw Extensions - Factory Module (Merged: tau + taucode)
  *
- * Single extension aggregator. Keeps rakuta's resilient `safeRegister` pattern
- * and rakuta's extra extensions (master-tool, nvidia-provider, bash-action),
+ * Single extension aggregator. Keeps taucode's resilient `safeRegister` pattern
+ * and taucode's extra extensions (master-tool, nvidia-provider, bash-action),
  * while registering everything tau registers (multi-agent-tool, session-tool,
  * provider/team slash commands).
  */

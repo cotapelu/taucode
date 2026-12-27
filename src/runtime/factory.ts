@@ -1,5 +1,5 @@
 /**
- * Runtime factory for rakuta.
+ * Runtime factory for taucode.
  *
  * Builds a `CreateAgentSessionRuntimeFactory` used by `createAgentSessionRuntime`
  * from `@earendil-works/pi-coding-agent`.

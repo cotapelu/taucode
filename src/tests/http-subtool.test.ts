@@ -142,7 +142,7 @@ describe("http sub-tool", () => {
     // Cycle 37: the temp-dir prefix followed the package brand, not the upstream
     // fork's name. The prefix is an internal artifact name (never user-facing),
     // so it is asserted here to keep it from drifting back.
-    expect(bodyPath).toContain("rakuta-curl-");
+    expect(bodyPath).toContain("taucode-curl-");
     expect(bodyPath).not.toContain("curl-data-");
     // The temporary file and its directory are removed after the request.
     expect(existsSync(bodyPath)).toBe(false);

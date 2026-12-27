@@ -2,7 +2,7 @@
  * Lightweight distributed tracing using the OpenTelemetry API (merged).
  *
  * tau's shim imported `@opentelemetry/api` statically and called
- * `trace.getTracer(...)` at module load; rakuta's tests (and its own
+ * `trace.getTracer(...)` at module load; taucode's tests (and its own
  * `src/logger.ts` sibling contract) need the same wrapper to degrade to a
  * no-op when the optional dependency is absent, and to allow an embedding
  * host to inject its own tracer through `setOtelLoader`.

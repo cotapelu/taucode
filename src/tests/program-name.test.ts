@@ -4,9 +4,9 @@ import { readPackageJson, readProgramName } from "../utils/program-name.js";
 
 describe("readProgramName", () => {
   it("derives the command name from the package bin map", () => {
-    // This repo's bin is `rakuta`, so every hint must say `rakuta`, never the
+    // This repo's bin is `taucode`, so every hint must say `taucode`, never the
     // upstream `jf` (which is not a command a user of this package can run).
-    expect(readProgramName()).toBe("rakuta");
+    expect(readProgramName()).toBe("taucode");
   });
 
   it("caches the resolved name across calls", () => {
@@ -17,7 +17,7 @@ describe("readProgramName", () => {
     const pkg = readPackageJson();
 
     expect(pkg).toBeDefined();
-    expect(pkg?.bin).toEqual({ rakuta: "dist/cli.mjs" });
+    expect(pkg?.bin).toEqual({ taucode: "dist/cli.mjs" });
   });
 });
 

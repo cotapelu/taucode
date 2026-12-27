@@ -31,7 +31,7 @@ describe("isDirectory", () => {
   });
 
   it("is false for a path that does not exist", () => {
-    expect(isDirectory(join(tmpdir(), "rakuta-does-not-exist-xyz"))).toBe(false);
+    expect(isDirectory(join(tmpdir(), "taucode-does-not-exist-xyz"))).toBe(false);
   });
 });
 

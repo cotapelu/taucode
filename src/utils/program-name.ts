@@ -1,9 +1,9 @@
 /**
  * The command name this package is invoked as.
  *
- * A fork of this SDK ships under its own bin name (this repo: `rakuta`), but
+ * A fork of this SDK ships under its own bin name (this repo: `taucode`), but
  * the help text and the error hints used to hardcode the upstream name, so a
- * user typing `rakuta --help` was told to re-run with `jf --help` — a command
+ * user typing `taucode --help` was told to re-run with `jf --help` — a command
  * that does not exist on their machine. Deriving the name from the package's
  * own `bin` map keeps every message correct for any fork.
  *
@@ -18,7 +18,7 @@ import { findPackageRoot } from "./package-root.js";
 
 /**
  * Fallback kept so a manifest that cannot be read still renders help.
- * This package's brand is `rakuta` (Cycle 32 branding decision). The upstream
+ * This package's brand is `taucode` (Cycle 32 branding decision). The upstream
  * `jf` spelling survives ONLY in the three compat surfaces below — each one is
  * a contract an existing user (or an existing session file, or an existing
  * dashboard) already depends on, so none of them may be renamed silently:
@@ -36,10 +36,10 @@ import { findPackageRoot } from "./package-root.js";
  *
  * Everything else that used to spell the fork's name (help text, error hints,
  * code comments, the curl temp-dir prefix) now derives from the package's own
- * `bin` map or says `rakuta` outright. This list is the single source of truth:
+ * `bin` map or says `taucode` outright. This list is the single source of truth:
  * when a new `jf` appears in the tree, it either belongs here or it is a bug.
  */
-const FALLBACK_PROGRAM_NAME = "rakuta";
+const FALLBACK_PROGRAM_NAME = "taucode";
 
 let cachedProgramName: string | undefined;
 

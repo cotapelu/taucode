@@ -67,12 +67,12 @@ describe('module-level manifest scan', () => {
   it('renders the discovered package name and version in the header', async () => {
     const setHeader = vi.fn();
     const cwd = process.cwd();
-    await runHeader({ [(`${cwd}/package.json`)]: JSON.stringify({ name: 'rakuta-pi-sdk', version: '9.9.9' }) }, { hasUI: true, ui: { setHeader } });
+    await runHeader({ [(`${cwd}/package.json`)]: JSON.stringify({ name: 'taucode', version: '9.9.9' }) }, { hasUI: true, ui: { setHeader } });
 
     expect(setHeader).toHaveBeenCalledTimes(1);
     const header = setHeader.mock.calls[0][0]({}, theme) as { render: (w: number) => string };
     const rendered = String(header.render(200));
-    expect(rendered).toContain('rakuta-pi-sdk');
+    expect(rendered).toContain('taucode');
     expect(rendered).toContain('v9.9.9');
   });
 

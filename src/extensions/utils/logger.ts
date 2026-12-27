@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * Logger for extensions (merged tau + rakuta).
+ * Logger for extensions (merged tau + taucode).
  *
  * tau's `src/addon/extensions/utils/logger.ts` exported `createLogger(tag)`
- * with `log/error/warn/info/debug` and a `logger` default; the upstream fork (and rakuta's
+ * with `log/error/warn/info/debug` and a `logger` default; the upstream fork (and taucode's
  * `src/logger.ts`) export the same `createLogger(tag)` plus a default
  * `logger`, with the level-gated, stderr-only diagnostic contract. This module
  * keeps tau's API surface and adopts the shared diagnostic contract, so code

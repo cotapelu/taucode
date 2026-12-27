@@ -51,7 +51,7 @@ describe("getPluginsPath", () => {
   });
 
   it("resolves the plugins dir that actually holds a manifest", () => {
-    const root = mkdtempSync(join(tmpdir(), "rakuta-plugins-"));
+    const root = mkdtempSync(join(tmpdir(), "taucode-plugins-"));
     try {
       // Only the vp-pack layout exists: dist/extensions/capability-system/plugins
       const plugins = join(root, "dist", "extensions", "capability-system", "plugins");
@@ -64,7 +64,7 @@ describe("getPluginsPath", () => {
   });
 
   it("prefers the source layout over the bundled one when both exist", () => {
-    const root = mkdtempSync(join(tmpdir(), "rakuta-plugins-"));
+    const root = mkdtempSync(join(tmpdir(), "taucode-plugins-"));
     try {
       const sourcePlugins = join(root, "src", "extensions", "capability-system", "plugins");
       const distPlugins = join(root, "dist", "extensions", "capability-system", "plugins");
@@ -78,7 +78,7 @@ describe("getPluginsPath", () => {
   });
 
   it("still returns the legacy sibling path when no manifest is found anywhere", () => {
-    const root = mkdtempSync(join(tmpdir(), "rakuta-plugins-"));
+    const root = mkdtempSync(join(tmpdir(), "taucode-plugins-"));
     try {
       const start = join(root, "dist");
       mkdirSync(start, { recursive: true });

@@ -1,5 +1,5 @@
 /**
- * Runtime lifecycle for rakuta.
+ * Runtime lifecycle for taucode.
  *
  * Entry point used by `main.ts` to bootstrap the `AgentSessionRuntime`
  * from `@earendil-works/pi-coding-agent` and register it in the global context.

@@ -35,7 +35,7 @@ vi.mock('../session-store.js', () => ({
   projectSessionRoot: () => '/home/user/.pi/sessions/project',
 }));
 vi.mock('../utils/package-root.js', () => ({ findPackageRoot: () => '/home/user/project' }));
-vi.mock('../utils/program-name.js', () => ({ readProgramName: () => 'rakuta' }));
+vi.mock('../utils/program-name.js', () => ({ readProgramName: () => 'taucode' }));
 vi.mock('@earendil-works/pi-coding-agent', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {

@@ -1,0 +1,2 @@
+#!/usr/bin/env node
+export { t as handleClassSymbol, n as handleDefaultClassExport, r as handleDefaultFunctionExport, i as handleDefaultInterfaceExport, a as handleDefaultTypeExport, o as handleDefaultVarExport, s as handleEnumSymbol, c as handleFunctionSymbol, l as handleInterfaceSymbol, u as handleNamedInterfaceExport, d as handleNamedTypeExport, f as handleOtherExports, p as handleTypeSymbol, m as handleVariableSymbol, h as processNamedGroup, g as tryParseExport, _ as tryParseImport, v as tryParseSymbol } from "../../../../../analyze-parsing-_P8LOsjw.mjs";

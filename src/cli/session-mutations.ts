@@ -63,7 +63,7 @@ export async function readSessionTags(filePath: string, maxLines = HEADER_SCAN_M
 
 /**
  * Make a session the most recent one for its project so that
- * `rakuta --continue` resumes it. The SDK selects the session with the newest mtime.
+ * `taucode --continue` resumes it. The SDK selects the session with the newest mtime.
  */
 export async function markSessionAsRecent(filePath: string): Promise<void> {
   const now = new Date();

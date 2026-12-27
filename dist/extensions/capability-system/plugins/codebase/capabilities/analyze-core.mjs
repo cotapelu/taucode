@@ -1,0 +1,2 @@
+#!/usr/bin/env node
+export { t as CLASS_DECL_REGEX, n as ENUM_DECL_REGEX, r as EXPORT_DECL_REGEX, i as FUNCTION_DECL_REGEX, a as GROUP_DEFAULT_IMPORT, o as GROUP_MODULE_SPECIFIER, s as GROUP_NAMED_GROUP, c as GROUP_STAR_ALIAS, l as GROUP_STAR_TOKEN, u as IMPORT_DECL_REGEX, d as INTERFACE_DECL_REGEX, f as TYPE_DECL_REGEX, p as VAR_DECL_REGEX, m as isCodeExtension, h as schema } from "../../../../../analyze-core-BTEM5yeb.mjs";

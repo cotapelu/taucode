@@ -7,16 +7,21 @@ Taucode là một coding agent chuyên sâu, tích hợp toàn bộ công cụ p
 
 > **Thương hiệu:** tên lệnh và package đã chuẩn hoá về `taucode` (repository `github:cotapelu/taucode`). Lệnh cài đặt và binary đều sử dụng tên `taucode`.
 
-## Tính năng chính
+## Công cụ có sẵn
 
-- Quản lý session và context compaction
-- Indexer codebase với AST
-- Skills engine và test generation
-- Extensions framework (Git, mastery tool, session, team, …)
-- Logging có cấu trúc (structured JSON logging) với correlation ID
-- Tuỳ chọn interactif TUI và in không tương tác (print mode)
-- Xuất metric Prometheus (`--metrics`)
-- Tuân thủ các standard production-readiness (xem `GOAL.md`)
+| Tool | Chức năng |
+|------|-----------|
+| `todo_tool` | Quản lý todo (tạo, cập nhật, xóa task) |
+| `memory_tool` | Lưu/truy xuất memory (add, list, get, delete, search) |
+| `team_run` | Tạo và chạy team multi-agent (song song, nền) |
+| `tool_template` | Mẫu đăng ký tool mới |
+| `skill_reader` | Đọc nội dung skill `.md` |
+| `subtool_loader` | HTTP subtool (run, find, list, stats, help) |
+| `bash_action` | Thực thi bash command (run, find, list, stats, help) |
+| `session_tool` | Quản lý session (list, info, create, switch, rename, tag, delete) |
+| `master_tool` | Chạy command `category.action` qua master tool |
+| `provider_command` | Lệnh provider (kilo, ofm, nvidia) |
+| `team_command` | Lệnh quản lý team |
 
 ## Cài đặt
 
@@ -32,64 +37,7 @@ Sau đó chạy:
 taucode --help
 ```
 
-Hoặc cài với tag cụ thể (ví dụ v0.0.7):
-
-```bash
-npm i -g github:cotapelu/taucode#v0.0.7
-```
-
 ## Cách dùng cơ bản
-
-```bash
-# Khởi động agent (interactive TUI)
-taucode
-
-# Chạy prompt không tương tác (in kết quả rồi thoát)
-taucode --print "Tóm tắt repo này"
-
-# Chạy prompt: interactive khi có TTY, print mode khi không
-taucode "Viết test cho src/cli"
-
-# Tiếp tục session gần nhất của thư mục hiện tại
-taucode --continue
-
-# Mở một session cụ thể
-taucode --session <id|path>
-
-# Chạy ở chế độ JSON (stream sự kiện JSON thay vì text)
-taucode --mode json "prompt"
-
-# Xuất metric Prometheus và thoát
-taucode --metrics
-```
-
-### Quản lý session từ CLI
-
-```bash
-# Liệt kê session của project hiện tại (thêm --all để xem mọi project)
-taucode session list
-taucode session list --all
-
-# Xem chi tiết một session
-taucode session info <id>
-
-# Tạo session mới (tuỳ chọn tên và tag)
-taucode session create
-taucode session create --name "feature-x" --tag work
-
-# Đặt session làm session gần nhất (dùng cho `taucode --continue`)
-taucode session switch <id>
-
-# Đổi tên hiển thị của session
-taucode session rename <id> "tên mới"
-
-# Gắn / gỡ tag của session
-taucode session tag <id> urgent
-taucode session tag <id> urgent --remove
-
-# Xoá session (bắt buộc xác nhận --yes)
-taucode session delete <id> --yes
-```
 
 ### Tuỳ chọn khác
 
@@ -109,45 +57,6 @@ npm install
 npm run build
 npm test
 ```
-
-### Scripts chính
-
-| Lệnh | Mô tả |
-|------|-------|
-| `npm run build` | Build dist (generate-custom-models → prepare-build → typecheck → vp pack → copy assets) |
-| `npm start` | Chạy `node dist/cli.mjs` |
-| `npm test` | Chạy toàn bộ gate: typecheck + vp check + vp test |
-| `npm run test:run` | Chỉ chạy test qua vitest |
-| `npm run lint` | Chạy vp lint |
-| `npm run check` | typecheck + vp check |
-| `npm run typecheck` | Chạy tsrs --noEmit |
-| `npm run fmt` | Chạy vp fmt |
-| `npm run clean` | Xoá dist và coverage |
-| `npm run quality-budget` | Chạy quality budget runner |
-| `npm run coverage-gate` | Kiểm tra coverage gate |
-| `npm run secret-scan` | Quét secret cứng trong code |
-| `npm run architecture-check` | Kiểm tra kiến trúc phụ thuộc |
-| `npm run mutation-check` | Kiểm tra mutation testing |
-| `npm run compliance-check` | Kiểm tra tuân thủ |
-| `npm run config-check` | Kiểm tra cấu hình |
-| `npm run artifact-verify` | Xác thực artifact |
-| `npm run package-audit` | Kiểm tra bảo mật gói npm |
-| `npm run observability-check` | Kiểm tra quan sát hệ thống |
-| `npm run pii-scan` | Quét PII trong log |
-| `npm run quality-functions` | Tìm hàm quá dài |
-
-### Vòng lặp nhanh khi sửa code
-
-Toàn bộ gate (`npm test`, ~3-4 phút với 3400+ test) chỉ cần cho pre-commit/CI. Khi đang sửa một module, dùng các lệnh scope bằng cache:
-
-```bash
-npm run check                                   # vp check: lint + type ~0.6-1.4s
-npm run test:file -- src/tests/extensions/context-logger.test.ts   # ~2-3s
-```
-
-Toolchain là Vite-plus (`vp`): `lint`/`check` = oxlint + tsrs, `test` = vitest 5 qua vp, `build` = `vp pack`. Toàn bộ gate (~3 phút) chỉ chạy ở pre-commit/CI.
-
-Lưu ý: **KHÔNG** dùng `vitest --no-isolate` hay `--pool=threads` để "cho nhanh" — cả hai làm leak state giữa các test file và fail 9-25 test giả.
 
 ## API Compatibility
 

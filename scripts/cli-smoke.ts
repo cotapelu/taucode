@@ -283,7 +283,7 @@ function main(): void {
     process.exit(2);
   }
 
-  const agentDir = mkdtempSync(join(tmpdir(), 'rakuta-smoke-'));
+  const agentDir = mkdtempSync(join(tmpdir(), 'taucode-smoke-'));
   try {
     runSmokeSuite(suite, agentDir);
   } finally {

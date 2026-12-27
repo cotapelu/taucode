@@ -148,7 +148,7 @@ function reportStressResults(
 
 async function main(): Promise<void> {
   const started = Date.now();
-  const agentDir = mkdtempSync(join(tmpdir(), 'rakuta-stress-'));
+  const agentDir = mkdtempSync(join(tmpdir(), 'taucode-stress-'));
   try {
     const outcomes = await runPool(TOTAL, CONCURRENCY, () => createSession(agentDir));
     reportStressResults(started, outcomes, TOTAL, CONCURRENCY, agentDir, BUDGET_MS);

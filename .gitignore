@@ -6,7 +6,7 @@ yarn-debug.log
 yarn-error.log
 
 # Build outputs
-dist/
+# dist/   ← đã commit để cài từ GitHub không cần build lại
 build/
 out/
 *.tsbuildinfo
