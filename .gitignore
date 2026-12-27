@@ -61,3 +61,4 @@ Thumbs.db
 # Scratch fixtures created by dependency-cruiser / architecture tests
 /callgraph-*/
 /dep-tree-*/
+*.tgz
