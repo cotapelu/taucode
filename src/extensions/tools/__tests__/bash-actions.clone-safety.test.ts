@@ -117,7 +117,7 @@ describe('bash_action tool result clone safety (regression: "(args) => args.comm
       expect(run.required).toEqual(['command']);
       expect(run.buildCommand).toBeUndefined();
       expect(run.render).toBeUndefined();
-      expect(run.options.rateLimit).toEqual({ max: 5, windowMs: 60000 });
+      expect(run.options.rateLimit).toEqual({ max: 30, windowMs: 60000 });
     });
 
     it('sanitizes custom actions carrying arbitrary extra function fields', () => {

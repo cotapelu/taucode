@@ -1,6 +1,6 @@
 // THIS FILE IS AUTO-GENERATED
 // Source: https://models.dev/api.json
-// Generated: 2026-12-27T04:39:09.548Z
+// Generated: 2026-12-27T08:17:41.475Z
 // DO NOT EDIT MANUALLY - Run 'npm run generate-custom-models' to update
 
 import type { Model } from "@earendil-works/pi-ai";
@@ -118,9 +118,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text"],
       cost: {
-        input: 0.85,
-        output: 2.65,
-        cacheRead: 0.028475,
+        input: 1.6,
+        output: 5.05,
+        cacheRead: 0.0544,
         cacheWrite: 0,
       },
       contextWindow: 1048576,
@@ -854,7 +854,7 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.13,
         cacheWrite: 0,
       },
-      contextWindow: 131072,
+      contextWindow: 163840,
       maxTokens: 8000,
     } satisfies Model<"openai-completions">,
     "deepseek/deepseek-v3.2-exp": {
@@ -900,9 +900,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text"],
       cost: {
-        input: 0.26,
-        output: 0.42,
-        cacheRead: 0.13,
+        input: 1.42,
+        output: 4.7,
+        cacheRead: 0.2982,
         cacheWrite: 0,
       },
       contextWindow: 163840,
@@ -1070,9 +1070,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 0.21,
-        output: 1.1,
-        cacheRead: 0.0021,
+        input: 0.3,
+        output: 1.2,
+        cacheRead: 0.006,
         cacheWrite: 0,
       },
       contextWindow: 1048576,
@@ -1667,7 +1667,7 @@ export const CUSTOM_MODELS = {
       cost: {
         input: 0.14,
         output: 0.4,
-        cacheRead: 0.034,
+        cacheRead: 0,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -1682,9 +1682,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 0.096,
-        output: 0.296,
-        cacheRead: 0.05664,
+        input: 0.095,
+        output: 0.29,
+        cacheRead: 0.05605,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -2233,6 +2233,23 @@ export const CUSTOM_MODELS = {
       },
       contextWindow: 1048576,
       maxTokens: 1048576,
+    } satisfies Model<"openai-completions">,
+    "meta/muse-glimmer-1.5:tee": {
+      id: "meta/muse-glimmer-1.5:tee",
+      name: "Meta: Muse Glimmer 1.5 (TEE)",
+      api: "openai-completions",
+      provider: "kilo",
+      baseUrl: "https://api.kilo.ai/api/gateway",
+      reasoning: true,
+      input: ["text", "image"],
+      cost: {
+        input: 0.3,
+        output: 1.2,
+        cacheRead: 0.039,
+        cacheWrite: 0,
+      },
+      contextWindow: 1048576,
+      maxTokens: 65536,
     } satisfies Model<"openai-completions">,
     "meta/muse-glimmer-30b": {
       id: "meta/muse-glimmer-30b",
@@ -2889,9 +2906,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 2,
-        output: 10,
-        cacheRead: 0.2,
+        input: 2.7,
+        output: 13.5,
+        cacheRead: 0.27,
         cacheWrite: 0,
       },
       contextWindow: 1048576,
@@ -4385,9 +4402,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text"],
       cost: {
-        input: 0.09,
-        output: 0.36,
-        cacheRead: 0.0315,
+        input: 0.12,
+        output: 0.5,
+        cacheRead: 0.042,
         cacheWrite: 0,
       },
       contextWindow: 131072,
@@ -4849,7 +4866,7 @@ export const CUSTOM_MODELS = {
         cacheRead: 0,
         cacheWrite: 0,
       },
-      contextWindow: 40960,
+      contextWindow: 128000,
       maxTokens: 16384,
     } satisfies Model<"openai-completions">,
     "qwen/qwen3-coder": {
@@ -5966,9 +5983,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 0.15,
-        output: 0.6,
-        cacheRead: 0.015,
+        input: 0.6,
+        output: 2.4,
+        cacheRead: 0.06,
         cacheWrite: 0,
       },
       contextWindow: 1048576,
@@ -6578,9 +6595,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text"],
       cost: {
-        input: 1.25,
-        output: 4,
-        cacheRead: 0.2,
+        input: 1.95,
+        output: 6.2,
+        cacheRead: 0.312,
         cacheWrite: 0,
       },
       contextWindow: 202752,
@@ -7054,9 +7071,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 2,
-        output: 10,
-        cacheRead: 0.2,
+        input: 2.7,
+        output: 13.5,
+        cacheRead: 0.27,
         cacheWrite: 0,
       },
       contextWindow: 1048576,

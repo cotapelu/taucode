@@ -18,13 +18,17 @@ export const schema = Type.Object({
   }))
 })
 
+const escapeSingleQuotes = (s: string): string => s.replace(/'/g, "'\\''");
+
 export const buildCommand = (args: Record<string, unknown>): string => {
   const basePath = (args['path'] as string) || '.';
   const pattern = args['pattern'] as string;
   
   // Use bash with globstar for ** support
   // nullglob: if no matches, return empty string (not pattern literal)
-  return `bash -c 'shopt -s globstar nullglob; echo ${JSON.stringify(basePath)}/${JSON.stringify(pattern)}'`;
+  const safeBasePath = escapeSingleQuotes(JSON.stringify(basePath));
+  const safePattern = escapeSingleQuotes(JSON.stringify(pattern));
+  return `bash -c 'shopt -s globstar nullglob; echo ${safeBasePath}/${safePattern}'`;
 };
 
 // ==================== OPTIONAL RENDERER ====================

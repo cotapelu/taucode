@@ -55,7 +55,7 @@ const BASH_TOOL_SNIPPET: string = [
   "bash_action({ action: 'help', args: { action: 'run' } })",
   '',
   '# SAI (args là string):',
-  "bash_action({ action: 'run', args: '{\"command\": \"ls\"}' })   // <-- LỖI: args phải là object",
+  "bash_action({ action: 'run', args: '{\"command\": \"ls\"}' })   // <-- CŨNG ĐÚNG: args là string JSON (tự parse)",
   '',
   '# ĐÚNG (args là object):',
   "bash_action({ action: 'run', args: { command: 'ls' } })        // <-- ĐÚNG",
@@ -64,9 +64,9 @@ const BASH_TOOL_SNIPPET: string = [
 ].join('\n');
 
 const BASH_TOOL_PROMPT_GUIDELINES: string[] = [
-  "LAST RESORT: Execute arbitrary bash. Rate limited 5/min, NO cache, can run ANY command.",
+  "Execute arbitrary bash command. Rate limited 30/min, cache 5s.",
   "",
-  "USE bash_action ONLY WHEN NO OTHER TOOL WORKS.",
+  "Prefer read/find/grep/ls for file operations when possible.",
   "",
   "ACTIONS (mỗi action có schema args riêng):",
   "",
@@ -74,7 +74,7 @@ const BASH_TOOL_PROMPT_GUIDELINES: string[] = [
   "   bash_action({ action: 'run', args: { command: 'ls -la', timeoutMs?: 30000 } })",
   "   - command (bắt buộc): lệnh bash cần chạy",
   "   - timeoutMs (tùy chọn): milliseconds, mặc định 30000",
-  "   - Rate limit: 5 lần/phút, không cache",
+  "   - Rate limit: 30 lần/phút, cache 5s",
   "",
   "2) find - Tìm file theo glob",
   "   bash_action({ action: 'find', args: { pattern: '**/*.ts', path?: '.' } })",
@@ -323,12 +323,15 @@ function normalizeArgs(
   action: string,
   args: unknown
 ): { ok: true; args: Record<string, unknown> } | { ok: false; error: AgentToolResult<unknown> } {
+  if (args === undefined) {
+    return { ok: true, args: {} };
+  }
   if (args === null || Array.isArray(args)) {
     return {
       ok: false,
       error: bashActionError(
         action,
-        `args MUST be an object or a JSON string, not ${typeof args}. Example: bash_action({ action: '${action}', args: { command: 'ls' } })`
+        `args MUST be an object or a JSON string, not array. Example: bash_action({ action: '${action}', args: { command: 'ls' } })`
       ),
     };
   }
@@ -472,8 +475,8 @@ function registerRunAction(executor: BashActionExecutor): void {
       return a.command as string;
     },
     options: {
-      cache: { ttl: 0 },
-      rateLimit: { max: 5, windowMs: 60000 },
+      cache: { ttl: 5000 },
+      rateLimit: { max: 30, windowMs: 60000 },
       timeout: 30000,
     },
   });

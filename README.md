@@ -1,97 +1,101 @@
-# Rakuta - Pi Coding Agent
+# Taucode - Professional AI Coding Agent CLI/SDK
 
-[![npm version](https://img.shields.io/npm/v/rakuta-pi-sdk?style=flat-square)](https://www.npmjs.com/package/rakuta-pi-sdk)
-[![license](https://img.shields.io/github/license/cotapelu/jf?style=flat-square)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/taucode?style=flat-square)](https://www.npmjs.com/package/taucode)
+[![license](https://img.shields.io/github/license/cotapelu/taucode?style=flat-square)](LICENSE)
 
-Rakuta là một coding agent mạnh mẽ, tích hợp các công cụ phát triển phần mềm AI‑ready. Xây dựng trên nền tảng Pi SDK.
+Taucode là một coding agent chuyên sâu, tích hợp toàn bộ công cụ phát triển phần mềm AI-ready. Xây dựng trên nền tảng **Pi SDK** (`@earendil-works/pi-coding-agent`, `@earendil-works/pi-ai`, `@earendil-works/pi-tui`, `@earendil-works/pi-agent-core`).
 
-> **Ghi chú thương hiệu (2026-12-14):** tên lệnh và văn bản hướng dẫn đã chuẩn hoá về `rakuta` (quyết định Cycle 32). Ba bề mặt *cố ý giữ* tên cũ `jf`: (1) đường dẫn cài đặt `github:cotapelu/jf` — vị trí repository thật; (2) format dữ liệu session `jf_tags` — đổi tên sẽ hỏng việc đọc session cũ đã lưu trên đĩa; (3) tên metric Prometheus `jf_command_*` — hợp đồng observability. Xem CHANGELOG.
+> **Thương hiệu:** tên lệnh và package đã chuẩn hoá về `taucode` (repository `github:cotapelu/taucode`). Lệnh cài đặt và binary đều sử dụng tên `taucode`.
 
 ## Tính năng chính
 
 - Quản lý session và context compaction
 - Indexer codebase với AST
 - Skills engine và test generation
-- Extensions framework (Git, …)
-- Logging configurable
+- Extensions framework (Git, mastery tool, session, team, …)
+- Logging có cấu trúc (structured JSON logging) với correlation ID
+- Tuỳ chọn interactif TUI và in không tương tác (print mode)
+- Xuất metric Prometheus (`--metrics`)
+- Tuân thủ các standard production-readiness (xem `GOAL.md`)
 
 ## Cài đặt
 
-Cài đặt nhanh bằng npm (lệnh ngắn nhất):
-
-<button onclick="navigator.clipboard.writeText('npm i -g github:cotapelu/jf');alert('Đã copy vào clipboard!')">📋 Copy lệnh</button>
+Cài đặt nhanh bằng npm:
 
 ```bash
-npm i -g github:cotapelu/jf
+npm i -g github:cotapelu/taucode
 ```
 
 Sau đó chạy:
 
 ```bash
-rakuta --help
+taucode --help
 ```
 
 Hoặc cài với tag cụ thể (ví dụ v0.0.7):
 
-<button onclick="navigator.clipboard.writeText('npm i -g github:cotapelu/jf#v0.0.7');alert('Đã copy vào clipboard!')">📋 Copy lệnh (v0.0.7)</button>
-
 ```bash
-npm i -g github:cotapelu/jf#v0.0.7
+npm i -g github:cotapelu/taucode#v0.0.7
 ```
 
 ## Cách dùng cơ bản
 
 ```bash
 # Khởi động agent (interactive TUI)
-rakuta
+taucode
 
 # Chạy prompt không tương tác (in kết quả rồi thoát)
-rakuta --print "Tóm tắt repo này"
+taucode --print "Tóm tắt repo này"
 
 # Chạy prompt: interactive khi có TTY, print mode khi không
-rakuta "Viết test cho src/cli"
+taucode "Viết test cho src/cli"
 
 # Tiếp tục session gần nhất của thư mục hiện tại
-rakuta --continue
+taucode --continue
 
 # Mở một session cụ thể
-rakuta --session <id|path>
+taucode --session <id|path>
+
+# Chạy ở chế độ JSON (stream sự kiện JSON thay vì text)
+taucode --mode json "prompt"
+
+# Xuất metric Prometheus và thoát
+taucode --metrics
 ```
 
 ### Quản lý session từ CLI
 
 ```bash
 # Liệt kê session của project hiện tại (thêm --all để xem mọi project)
-rakuta session list
-rakuta session list --all
+taucode session list
+taucode session list --all
 
 # Xem chi tiết một session
-rakuta session info <id>
+taucode session info <id>
 
 # Tạo session mới (tuỳ chọn tên và tag)
-rakuta session create
-rakuta session create --name "feature-x" --tag work
+taucode session create
+taucode session create --name "feature-x" --tag work
 
-# Đặt session làm session gần nhất (dùng cho `rakuta --continue`)
-rakuta session switch <id>
+# Đặt session làm session gần nhất (dùng cho `taucode --continue`)
+taucode session switch <id>
 
 # Đổi tên hiển thị của session
-rakuta session rename <id> "tên mới"
+taucode session rename <id> "tên mới"
 
 # Gắn / gỡ tag của session
-rakuta session tag <id> urgent
-rakuta session tag <id> urgent --remove
+taucode session tag <id> urgent
+taucode session tag <id> urgent --remove
 
 # Xoá session (bắt buộc xác nhận --yes)
-rakuta session delete <id> --yes
+taucode session delete <id> --yes
 ```
 
 ### Tuỳ chọn khác
 
 ```bash
-rakuta --help      # hướng dẫn sử dụng
-rakuta --version   # phiên bản đang cài
-rakuta --mode json "prompt"   # xuất JSON event thay vì text
+taucode --help      # hướng dẫn sử dụng
+taucode --version   # phiên bản đang cài
 ```
 
 > Session có thể quản lý trực tiếp trong phiên tương tác bằng lệnh `/session` của Pi SDK.
@@ -99,36 +103,58 @@ rakuta --mode json "prompt"   # xuất JSON event thay vì text
 ## Phát triển
 
 ```bash
-git clone https://github.com/cotapelu/jf.git
-cd rakuta
+git clone https://github.com/cotapelu/taucode.git
+cd taucode
 npm install
 npm run build
 npm test
 ```
 
+### Scripts chính
+
+| Lệnh | Mô tả |
+|------|-------|
+| `npm run build` | Build dist (generate-custom-models → prepare-build → typecheck → vp pack → copy assets) |
+| `npm start` | Chạy `node dist/cli.mjs` |
+| `npm test` | Chạy toàn bộ gate: typecheck + vp check + vp test |
+| `npm run test:run` | Chỉ chạy test qua vitest |
+| `npm run lint` | Chạy vp lint |
+| `npm run check` | typecheck + vp check |
+| `npm run typecheck` | Chạy tsrs --noEmit |
+| `npm run fmt` | Chạy vp fmt |
+| `npm run clean` | Xoá dist và coverage |
+| `npm run quality-budget` | Chạy quality budget runner |
+| `npm run coverage-gate` | Kiểm tra coverage gate |
+| `npm run secret-scan` | Quét secret cứng trong code |
+| `npm run architecture-check` | Kiểm tra kiến trúc phụ thuộc |
+| `npm run mutation-check` | Kiểm tra mutation testing |
+| `npm run compliance-check` | Kiểm tra tuân thủ |
+| `npm run config-check` | Kiểm tra cấu hình |
+| `npm run artifact-verify` | Xác thực artifact |
+| `npm run package-audit` | Kiểm tra bảo mật gói npm |
+| `npm run observability-check` | Kiểm tra quan sát hệ thống |
+| `npm run pii-scan` | Quét PII trong log |
+| `npm run quality-functions` | Tìm hàm quá dài |
+
 ### Vòng lặp nhanh khi sửa code
 
-Toàn bộ gate (`npm test`, ~3-4 phút với 3400+ test) chỉ cần cho
-pre-commit/CI. Khi đang sửa một module, dùng các lệnh scope bằng cache:
+Toàn bộ gate (`npm test`, ~3-4 phút với 3400+ test) chỉ cần cho pre-commit/CI. Khi đang sửa một module, dùng các lệnh scope bằng cache:
 
 ```bash
 npm run check                                   # vp check: lint + type ~0.6-1.4s
 npm run test:file -- src/tests/extensions/context-logger.test.ts   # ~2-3s
 ```
 
-Toolchain là Vite+ (`vp`): `lint`/`check` = oxlint + tsrs, `test` =
-vitest 5 qua vp, `build` = `vp pack`. Toàn bộ gate (~3 phút) chỉ chạy ở
-pre-commit/CI.
+Toolchain là Vite-plus (`vp`): `lint`/`check` = oxlint + tsrs, `test` = vitest 5 qua vp, `build` = `vp pack`. Toàn bộ gate (~3 phút) chỉ chạy ở pre-commit/CI.
 
-Lưu ý: KHÔNG dùng `vitest --no-isolate` hay `--pool=threads` để "cho
-nhanh" — cả hai làm leak state giữa các test file và fail 9-25 test giả.
+Lưu ý: **KHÔNG** dùng `vitest --no-isolate` hay `--pool=threads` để "cho nhanh" — cả hai làm leak state giữa các test file và fail 9-25 test giả.
 
 ## API Compatibility
 
 **APIs Used:**
-- Pi SDK family: `@earendil-works/pi-coding-agent`, `@earendil-works/pi-ai`, `@earendil-works/pi-tui`
-- Build: TypeScript, Vite, Vitest, ESLint, Prettier
-- Runtime: Node.js 18+
+- Pi SDK family: `@earendil-works/pi-coding-agent`, `@earendil-works/pi-ai`, `@earendil-works/pi-tui`, `@earendil-works/pi-agent-core`
+- Build: TypeScript, Vite-plus, Vitest, ESLint, Prettier
+- Runtime: Node.js 22.19+
 
 **Deprecation Status:**
 - No deprecated APIs in use. Dependencies are pinned in `package-lock.json` and updates are performed via `npm update` within semver ranges.
@@ -147,33 +173,37 @@ nhanh" — cả hai làm leak state giữa các test file và fail 9-25 test gi�
 
 ## Observability
 
-Master tool provides a built-in `master_tool.stats` command to retrieve executor metrics:
+Taucode cung cấp các lệnh và metric nội dung:
 
 ```bash
 # Human-readable (default)
-master_tool({ command: "master_tool.stats", args: {} })
+taucode --metrics
 
-# Machine-readable JSON
-master_tool({ command: "master_tool.stats", args: { format: "json" } })
+# Machine-readable JSON events
+taucode --mode json "<prompt>"
 ```
 
-Metrics include registered commands, total executions, success rate, per‑command count & average duration, cache stats, and recent errors. Useful for SLO monitoring and capacity planning.
+Metric bao gồm: registered commands, total executions, success rate, per-command count & average duration, cache stats, và recent errors. Hữu ích cho SLO monitoring và capacity planning.
+
+Logs có cấu trúc JSON, mỗi dòng kèm correlation ID (`PI_RUN_ID`), level ERROR/WARN/INFO/DEBUG. Không ghi PII vào log.
 
 ## Production Standards
 
-Rakuta follows the **GOAL.md** production-readiness framework. See `GOAL.md` for the full specification.
+Taucode tuân thủ **GOAL.md** production-readiness framework. Xem `GOAL.md` để biết spec đầy đủ.
 
 - Quality gates: Functions ≤20 lines, Complexity ≤10, Coverage ≥80%
-- Security: Input validation, parameterized queries, TLS 1.2+, JWT RS256, rate limiting
-- Performance: p50<100ms, p99<200ms, 1000+ RPS
-- Observability: Structured logs, metrics, tracing, health checks
-- Resilience: Retry, timeout, circuit breaker, bulkhead, fallback
+- Security: Input validation, parameterized queries, TLS 1.2+, JWT RS256, rate limiting, no eval/crypto, no hardcoded secrets
+- Performance: p50<100ms, p99<200ms, 1000+ RPS, O(n)
+- Observability: Structured logs, metrics, tracing, health checks, correlation IDs
+- Resilience: Retry (exp backoff + jitter, max 3-5), Timeout (10s default), Circuit breaker (threshold=5, timeout=60s), Bulkhead, Fallback, Health checks, Graceful shutdown
 - Error handling: Format `[ERROR] Component Action - Reason - Suggestion`
 - Concurrency safety: mutexes, atomic ops, deadlock avoidance
 
 ## Compliance
 
-See `docs/COMPLIANCE.md` for the compliance matrix (GDPR, HIPAA, PCI, SOX, COPPA) and audit evidence.
+Xem `docs/COMPLIANCE.md` cho compliance matrix (GDPR, HIPAA, PCI, SOX, COPPA, SOC 2) và audit evidence.
+
+Taucode là developer tooling CLI/SDK, không xử lý dữ liệu cá nhân (PII), không xử lý giao dịch thanh toán, không lưu bản ghi sức khỏe, không tiếp cận trẻ em dưới 13 tuổi, không phải hệ thống tài chính công ty công khai → tất cả các tiêu chuẩn trên đều **N/A** (Not Applicable) cho phạm vi hiện tại.
 
 ## License
 

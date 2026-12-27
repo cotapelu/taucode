@@ -1,14 +1,14 @@
 {
-  "name": "rakuta-pi-sdk",
-  "version": "0.84.3",
-  "description": "Rakuta Coding Agent CLI/SDK - Professional AI coding assistant",
+  "name": "taucode",
+  "version": "0.85.1",
+  "description": "TAUCODE Coding Agent CLI/SDK - Professional AI coding assistant",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=22.19.0"
   },
   "bin": {
-    "rakuta": "dist/cli.mjs"
+    "taucode": "dist/cli.mjs"
   },
   "files": [
     "dist",
@@ -43,10 +43,10 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@earendil-works/pi-agent-core": "^1.11.0",
-    "@earendil-works/pi-ai": "^1.11.0",
-    "@earendil-works/pi-coding-agent": "^1.11.0",
-    "@earendil-works/pi-tui": "^1.11.0",
+    "@earendil-works/pi-agent-core": "^1.12.0",
+    "@earendil-works/pi-ai": "^1.12.0",
+    "@earendil-works/pi-coding-agent": "^1.12.0",
+    "@earendil-works/pi-tui": "^1.12.0",
     "@typescript-eslint/parser": "^8.74.0",
     "typescript": "^6.0.3"
   },
@@ -65,8 +65,8 @@
     "vitest": "5.1.1"
   },
   "piConfig": {
-    "configDir": ".rakuta",
-    "name": "rakuta"
+    "configDir": ".taucode",
+    "name": "taucode"
   },
   "optionalDependencies": {
     "@opentelemetry/api": "^1.10.0"
