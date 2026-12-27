@@ -17,7 +17,8 @@ describe("readProgramName", () => {
     const pkg = readPackageJson();
 
     expect(pkg).toBeDefined();
-    expect(pkg?.bin).toEqual({ taucode: "dist/cli.mjs" });
+    expect(pkg?.bin?.taucode).toBe("dist/cli.mjs");
+    expect(pkg?.bin?.tau).toBe("dist/cli.mjs");
   });
 });
 

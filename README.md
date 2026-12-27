@@ -31,28 +31,18 @@ Cài đặt từ bản build đã sẵn sàng trên GitHub Releases (không cầ
 npm i -g https://github.com/cotapelu/taucode/releases/latest/download/taucode.tgz
 ```
 
-Hoặc cài trực tiếp từ source (npm sẽ clone repo và build):
-
-```bash
-npm i -g github:cotapelu/taucode
-```
-
 Sau đó chạy:
 
 ```bash
 taucode --help
 ```
 
-## Cách dùng cơ bản
-
-### Tuỳ chọn khác
+## Cách dùng
 
 ```bash
-taucode --help      # hướng dẫn sử dụng
-taucode --version   # phiên bản đang cài
+tau          # chạy interactive agent
+taucode      # chạy interactive agent (tên đầy đủ)
 ```
-
-> Session có thể quản lý trực tiếp trong phiên tương tác bằng lệnh `/session` của Pi SDK.
 
 ## Phát triển
 
@@ -101,18 +91,6 @@ taucode --mode json "<prompt>"
 Metric bao gồm: registered commands, total executions, success rate, per-command count & average duration, cache stats, và recent errors. Hữu ích cho SLO monitoring và capacity planning.
 
 Logs có cấu trúc JSON, mỗi dòng kèm correlation ID (`PI_RUN_ID`), level ERROR/WARN/INFO/DEBUG. Không ghi PII vào log.
-
-## Production Standards
-
-Taucode tuân thủ **GOAL.md** production-readiness framework. Xem `GOAL.md` để biết spec đầy đủ.
-
-- Quality gates: Functions ≤20 lines, Complexity ≤10, Coverage ≥80%
-- Security: Input validation, parameterized queries, TLS 1.2+, JWT RS256, rate limiting, no eval/crypto, no hardcoded secrets
-- Performance: p50<100ms, p99<200ms, 1000+ RPS, O(n)
-- Observability: Structured logs, metrics, tracing, health checks, correlation IDs
-- Resilience: Retry (exp backoff + jitter, max 3-5), Timeout (10s default), Circuit breaker (threshold=5, timeout=60s), Bulkhead, Fallback, Health checks, Graceful shutdown
-- Error handling: Format `[ERROR] Component Action - Reason - Suggestion`
-- Concurrency safety: mutexes, atomic ops, deadlock avoidance
 
 ## Compliance
 
