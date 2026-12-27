@@ -109,6 +109,19 @@ export function assembleRuntime(
     throw new Error('createAgentSessionFromServices returned invalid result (missing session)');
   }
 
+  return buildRuntimeResult(result, services);
+}
+
+function buildRuntimeResult(
+  result: CreateAgentSessionResult,
+  services: AgentServices,
+): {
+  session: CreateAgentSessionResult['session'];
+  services: AgentServices;
+  extensionsResult: CreateAgentSessionResult['extensionsResult'];
+  diagnostics: AgentSessionRuntimeDiagnostic[];
+  modelFallbackMessage?: string;
+} {
   const diagnostics: AgentSessionRuntimeDiagnostic[] = services.diagnostics;
 
   return {

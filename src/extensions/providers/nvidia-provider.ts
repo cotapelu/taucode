@@ -152,22 +152,38 @@ function buildNvidiaConfig(baseModels: Model<"openai-completions">[], baseIds: S
     api: "openai-completions",
     headers: { ...NVIDIA_MODEL_HEADERS },
     models: [...baseModels],
-    refreshModels: async (context: RefreshModelsContext): Promise<RosterModel[]> => {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- context nullish guard intentional
-      if (!context?.allowNetwork) return lastModels;
-
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- context nullish guard intentional
-        const rows = await fetchNvidiaListing(context?.signal);
-        const fresh = rows
-          .filter((row) => isChatModelId(row.id) && !baseIds.has(row.id))
-          .map((row) => rowToModel(row));
-
-        lastModels = [...baseModels, ...fresh];
-        return lastModels;
-      } catch {
-        return lastModels;
-      }
-    },
+    refreshModels: (context: RefreshModelsContext) => refreshNvidiaModels(context, baseModels, baseIds, () => lastModels, (m: RosterModel[]) => { lastModels = m; }),
   };
+}
+
+async function fetchAndMergeModels(
+  context: RefreshModelsContext,
+  baseModels: Model<"openai-completions">[],
+  baseIds: Set<string>
+): Promise<Model<"openai-completions">[]> {
+  const rows = await fetchNvidiaListing(context.signal);
+  const fresh = rows
+    .filter((row) => isChatModelId(row.id) && !baseIds.has(row.id))
+    .map((row) => rowToModel(row));
+  return [...baseModels, ...fresh];
+}
+
+async function refreshNvidiaModels(
+  context: RefreshModelsContext,
+  baseModels: Model<"openai-completions">[],
+  baseIds: Set<string>,
+  getLast: () => RosterModel[],
+  setLast: (m: RosterModel[]) => void,
+): Promise<RosterModel[]> {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- context nullish guard intentional
+  if (!context?.allowNetwork) return getLast();
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- context nullish guard intentional
+    const updated = await fetchAndMergeModels(context, baseModels, baseIds);
+    setLast(updated);
+    return updated;
+  } catch {
+    return getLast();
+  }
 }

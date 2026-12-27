@@ -187,22 +187,31 @@ export async function executeGrep(
   ctx?: CapabilityContext,
 ): Promise<AgentToolResult<unknown>> {
   try {
-    const { pattern, path, include, exclude, ignoreCase } = readGrepParams(args, cwd);
-    const execOpts: { cwd: string; signal?: AbortSignal } = { cwd: path };
-    if (signal !== undefined) execOpts.signal = signal;
-    if (!ctx) throw new Error('Context not available');
-    const grepOpts: { pattern: string; include?: string; exclude?: string; ignoreCase: boolean } = { pattern, ignoreCase };
-    if (include !== undefined) grepOpts.include = include;
-    if (exclude !== undefined) grepOpts.exclude = exclude;
-    const result = await ctx.exec("grep", buildGrepArgs(grepOpts), execOpts);
-    return {
-      content: [{ type: "text", text: result.stdout || result.stderr }],
-      details: { exitCode: result.code, killed: result.killed, pattern, path },
-      isError: result.code !== 0,
-    } as const;
+    return await runGrep(args, cwd, signal, ctx);
   } catch (error: unknown) {
-    return { content: [{ type: "text", text: `grep error: ${error instanceof Error ? error.message : String(error)}` }], details: undefined, isError: true } as const;
+    return { content: [{ type: 'text', text: `grep error: ${error instanceof Error ? error.message : String(error)}` }], details: undefined, isError: true } as const;
   }
+}
+
+async function runGrep(
+  args: Record<string, unknown>,
+  cwd: string,
+  signal?: AbortSignal,
+  ctx?: CapabilityContext,
+): Promise<AgentToolResult<unknown>> {
+  const { pattern, path, include, exclude, ignoreCase } = readGrepParams(args, cwd);
+  const execOpts: { cwd: string; signal?: AbortSignal } = { cwd: path };
+  if (signal !== undefined) execOpts.signal = signal;
+  if (!ctx) throw new Error('Context not available');
+  const grepOpts: { pattern: string; include?: string; exclude?: string; ignoreCase: boolean } = { pattern, ignoreCase };
+  if (include !== undefined) grepOpts.include = include;
+  if (exclude !== undefined) grepOpts.exclude = exclude;
+  const result = await ctx.exec("grep", buildGrepArgs(grepOpts), execOpts);
+  return {
+    content: [{ type: "text", text: result.stdout || result.stderr }],
+    details: { exitCode: result.code, killed: result.killed, pattern, path },
+    isError: result.code !== 0,
+  } as const;
 }
 
 /**

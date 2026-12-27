@@ -568,18 +568,21 @@ export function createOfmCommand(base: OfmCommandBase): RegisteredCommand {
     }),
     description: 'Our Free Model: status | refresh | saver [on|off|stats] | chain [add|set|remove|enable|disable]',
     handler: async (arg: string, ctx: ExtensionCommandContext) => {
-      // The state is rebuilt per invocation, because the command context —
-      // which carries `hasUI`, `ui` and the model registry links resolve
-      // against — arrives with the call, not with the registration.
-      const state: OfmCommandState = { pi: base.pi, chains: base.chains, ctx: ctx as unknown as OfmCommandContext }
-      const notify = (message: string) => {
-        // The headless path stays silent: `hasUI` gates `ui`, and a command
-        // run without one must not print into a non-interactive transcript.
-        const ui = state.ctx.ui as { notify: (message: string, kind: string) => void }
-        if (state.ctx.hasUI) ui.notify(message, 'info')
-      }
+      const state = createOfmCommandState(base, ctx)
+      const notify = createNotify(state)
       await dispatchOfmVerb(state, readOfmWords(arg), notify)
     },
+  }
+}
+
+function createOfmCommandState(base: OfmCommandBase, ctx: ExtensionCommandContext): OfmCommandState {
+  return { pi: base.pi, chains: base.chains, ctx: ctx as unknown as OfmCommandContext }
+}
+
+function createNotify(state: OfmCommandState): (message: string) => void {
+  return (message: string) => {
+    const ui = state.ctx.ui as { notify: (message: string, kind: string) => void }
+    if (state.ctx.hasUI) ui.notify(message, 'info')
   }
 }
 

@@ -34,7 +34,14 @@ export function normalizeHeaders(headers: unknown): Record<string, string> {
   if (headers === null || headers === undefined || typeof headers !== "object") return {};
   const result: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers as Record<string, unknown>)) {
-    if (typeof key === "string" && typeof value === "string") result[key] = value;
+    if (typeof key === "string" && typeof value === "string") {
+      // Strip CR/LF from both name and value to prevent header injection
+      // (§9 #15: identifier is a value, not an option; never let attacker
+      // smuggle a header break or control sequence).
+      const safeKey = key.replace(/[\r\n]/g, "");
+      const safeValue = value.replace(/[\r\n]/g, "");
+      if (safeKey.length > 0) result[safeKey] = safeValue;
+    }
   }
   return result;
 }

@@ -52,23 +52,26 @@ if (pkgPath) {
 async function checkForUpdate(): Promise<string | undefined> {
     if (process.env["PI_SKIP_VERSION_CHECK"] || process.env["PI_OFFLINE"]) return undefined;
     try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-        // Also set a connection timeout for DNS resolution
-        const connectionTimeoutId = setTimeout(() => controller.abort(), CONNECTION_TIMEOUT_MS);
-        const response = await fetch(NPM_LATEST_URL, {
-            signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
-        clearTimeout(connectionTimeoutId);
-        if (!response.ok) return undefined;
-        const data = await response.json();
-        const latestVersion = (data as Record<string, unknown>)["version"] as string | undefined;
-        if (latestVersion && latestVersion !== PI_VERSION) {
-            return latestVersion;
-        }
+        return await fetchLatestVersion();
     } catch {
-        // ignore errors — AbortController handles cleanup
+        return undefined;
+    }
+}
+
+async function fetchLatestVersion(): Promise<string | undefined> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    const connectionTimeoutId = setTimeout(() => controller.abort(), CONNECTION_TIMEOUT_MS);
+    const response = await fetch(NPM_LATEST_URL, {
+        signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    clearTimeout(connectionTimeoutId);
+    if (!response.ok) return undefined;
+    const data = await response.json();
+    const latestVersion = (data as Record<string, unknown>)["version"] as string | undefined;
+    if (latestVersion && latestVersion !== PI_VERSION) {
+        return latestVersion;
     }
     return undefined;
 }

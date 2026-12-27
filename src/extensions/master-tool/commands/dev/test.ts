@@ -76,17 +76,34 @@ export async function execute(
   ctx?: ExtensionToolContext
 ): Promise<{ code: number; stdout: string; stderr: string; data?: TestResult }> {
   try {
-    const cmdArgs = buildTestCmdArgs(args);
-    const exec = (ctx as unknown as { exec?: unknown }).exec;
-    if (!exec) {
-      return { code: 0, stdout: "", stderr: "" };
-    }
-    const result = await runTestCommand(ctx as unknown as CapabilityContext, cwd, signal, cmdArgs);
-    const stats = parseTestOutput(result.stdout);
-    return buildTestResult(result, stats);
+    return await runExecute(args, cwd, signal, ctx);
   } catch (error: unknown) {
     return buildTestExecutionError(error instanceof Error ? error.message : String(error));
   }
+}
+
+async function runExecute(
+  args: {
+    files?: string[];
+    pattern?: string;
+    name?: string;
+    coverage?: boolean;
+    watch?: boolean;
+    threads?: number;
+    silent?: boolean;
+  },
+  cwd: string,
+  signal?: AbortSignal,
+  ctx?: ExtensionToolContext
+): Promise<{ code: number; stdout: string; stderr: string; data?: TestResult }> {
+  const cmdArgs = buildTestCmdArgs(args);
+  const exec = (ctx as unknown as { exec?: unknown }).exec;
+  if (!exec) {
+    return { code: 0, stdout: "", stderr: "" };
+  }
+  const result = await runTestCommand(ctx as unknown as CapabilityContext, cwd, signal, cmdArgs);
+  const stats = parseTestOutput(result.stdout);
+  return buildTestResult(result, stats);
 }
 
 function buildTestResult(result: { code: number; stdout: string; stderr: string }, stats: TestResult): { code: number; stdout: string; stderr: string; data: TestResult } {

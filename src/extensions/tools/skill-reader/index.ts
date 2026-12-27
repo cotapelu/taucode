@@ -59,27 +59,37 @@ async function handleReadSkill(skill: string | undefined, legacy: boolean | unde
   }
 
   if (typeof skill !== 'string' || !skill) {
-    const skillsDir = getSkillsDir();
-    const dirError = await checkSkillsDir(skillsDir);
-    if (dirError) {
-      return skillResultToAgentResult(dirError);
-    }
-    const result = await loadSkillFromMap(skillsDir, '', ctx);
-    return skillResultToAgentResult(result);
+    return await readSkillWithoutName(ctx);
   }
 
-  // Phase 1: SDK discovery — find skill via resource loader, delegate to ctx read tool.
   const sdkResult = await trySdkDiscovery(skill, ctx);
   if (sdkResult !== null) return sdkResult;
 
-  // Phase 2: legacy fallback (opt-in)
+  const legacyResult = await tryLegacyReadSkill(skill, legacy);
+  if (legacyResult !== null) return legacyResult;
+
+  return skillNotFound(skill);
+}
+
+async function tryLegacyReadSkill(
+  skill: string,
+  legacy: boolean | undefined
+): Promise<AgentToolResult<unknown> | null> {
   if (legacy === true) {
     const legacyResult = await tryLegacyRead(skill);
     if (legacyResult !== null) return legacyResult;
   }
+  return null;
+}
 
-  // Phase 3: not found — report what SDK has
-  return skillNotFound(skill);
+async function readSkillWithoutName(ctx: ExtensionContext): Promise<AgentToolResult<unknown>> {
+  const skillsDir = getSkillsDir();
+  const dirError = await checkSkillsDir(skillsDir);
+  if (dirError) {
+    return skillResultToAgentResult(dirError);
+  }
+  const result = await loadSkillFromMap(skillsDir, '', ctx);
+  return skillResultToAgentResult(result);
 }
 
 async function tryLegacyRead(skill: string): Promise<AgentToolResult<unknown> | null> {
@@ -113,22 +123,25 @@ async function trySdkDiscovery(skill: string, ctx: ExtensionContext): Promise<Ag
     const { skills } = loader.getSkills();
     const found = skills.find((s) => s.name === skill);
     if (!found) return null;
-
-    // Delegate to ctx's read tool
-    const typedCtx = ctx as CtxWithTools;
-    const readTool = typedCtx.tools?.get('read');
-    if (readTool?.execute) {
-      try {
-        const result = await readTool.execute(`skill-core-${skill}`, { path: found.filePath }, undefined, undefined, ctx);
-        return { content: result.content.map((c) => ({ type: 'text' as const, text: String(c.text ?? '') })), details: {}, isError: false };
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        return { content: [{ type: 'text' as const, text: message }], details: {}, isError: true };
-      }
-    }
-    return { content: [{ type: 'text' as const, text: 'Read tool not available' }], details: {}, isError: false };
+    return await tryReadTool(ctx, found);
   } catch {
     return null;
+  }
+}
+
+async function tryReadTool(
+  typedCtx: CtxWithTools,
+  found: { name: string; filePath: string }
+): Promise<AgentToolResult<unknown>> {
+  const readTool = typedCtx.tools?.get('read');
+  if (!readTool?.execute) {
+    return { content: [{ type: 'text' as const, text: 'Read tool not available' }], details: {}, isError: false };
+  }
+  try {
+    const result = await readTool.execute(`skill-core-${found.name}`, { path: found.filePath }, undefined, undefined, typedCtx);
+    return { content: result.content.map((c) => ({ type: 'text' as const, text: String(c.text ?? '') })), details: {}, isError: false };
+  } catch (error: unknown) {
+    return { content: [{ type: 'text' as const, text: error instanceof Error ? error.message : String(error) }], details: {}, isError: true };
   }
 }
 

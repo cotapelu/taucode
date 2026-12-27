@@ -16,6 +16,7 @@ import type {
   ChildType,
   ParentConfig,
   ParentToChildMessage,
+  ResultMessage,
 } from './types.js';
 
 interface ChildInstance {
@@ -37,6 +38,9 @@ type SpawnChildParams = {
   context: Record<string, unknown>;
   tools: string[];
 };
+
+/** Timeout (ms) for waiting on assistant output from a child session. */
+const WAIT_FOR_ASSISTANT_TIMEOUT_MS = 10_000;
 
 export class MultiAgentRuntime {
   children = new Map<string, ChildInstance>();
@@ -128,15 +132,7 @@ export class MultiAgentRuntime {
         sessionManager: childSessionManager,
         sessionStartEvent,
       });
-      return {
-        session: result.session,
-        services,
-        diagnostics: services.diagnostics,
-        extensionsResult: result.extensionsResult,
-        ...(result.modelFallbackMessage !== undefined
-          ? { modelFallbackMessage: result.modelFallbackMessage }
-          : {}),
-      };
+      return buildChildRuntimeResult(result, services);
     };
   }
 
@@ -188,18 +184,9 @@ export class MultiAgentRuntime {
     instance.status = 'completed';
     instance.completedAt = new Date().toISOString();
 
-    instance.pendingResults.push({
-      type: 'result',
-      payload: { output: output ?? '(no output)', childId: instance.config.id, findings: instance.findings },
-    });
-
-    messageBus.sendToParent(
-      {
-        type: 'result',
-        payload: { output: output ?? '(no output)', childId: instance.config.id, findings: instance.findings },
-      },
-      instance.config.id,
-    );
+    const resultMsg = buildChildResult(instance, output);
+    instance.pendingResults.push(resultMsg);
+    messageBus.sendToParent(resultMsg, instance.config.id);
   }
 
   private buildPromptText(
@@ -213,24 +200,70 @@ export class MultiAgentRuntime {
     text: string,
   ): Promise<string | null> {
     return new Promise((resolve, reject) => {
-      const unsub = session.subscribe((event: unknown) => {
-        const ev = event as { type: string; messages?: unknown[] };
-        if (ev.type === 'agent_end') {
-          const messages = ev.messages ?? [];
-          let lastAssistant: unknown = undefined;
-          for (let i = messages.length - 1; i >= 0; i--) {
-            if ((messages[i] as { role?: string }).role === 'assistant') {
-              lastAssistant = messages[i];
-              break;
-            }
-          }
-          resolve(lastAssistant ? extractText((lastAssistant as { content?: unknown }).content) : null);
-          unsub();
-        }
+      const { unsubscribe, setTimer, clearTimer } = this.observeSessionEnd(session, resolve);
+      this.scheduleTimeout(setTimer, clearTimer, unsubscribe, reject);
+      session.prompt(text).catch((err) => {
+        clearTimer();
+        unsubscribe();
+        reject(err);
       });
-
-      session.prompt(text).catch(reject);
     });
+  }
+
+  private observeSessionEnd(
+    session: AgentSession,
+    resolve: (value: string | null) => void,
+  ): {
+    unsubscribe: () => void;
+    setTimer: (timer: NodeJS.Timeout) => void;
+    clearTimer: () => void;
+  } {
+    let timer: NodeJS.Timeout | null = null;
+    const setTimer = (t: NodeJS.Timeout) => {
+      timer = t;
+    };
+    const clearTimer = () => {
+      if (timer) clearTimeout(timer);
+    };
+    const unsubscribe = session.subscribe((event: unknown) => {
+      this.handleAgentEndEvent(event, clearTimer, unsubscribe, resolve);
+    });
+    return { unsubscribe, setTimer, clearTimer };
+  }
+
+  private handleAgentEndEvent(
+    event: unknown,
+    clearTimer: () => void,
+    unsubscribe: () => void,
+    resolve: (value: string | null) => void,
+  ): void {
+    const ev = event as { type: string; messages?: unknown[] };
+    if (ev.type !== 'agent_end') return;
+    clearTimer();
+    unsubscribe();
+    const messages = ev.messages ?? [];
+    let lastAssistant: unknown = undefined;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if ((messages[i] as { role?: string }).role === 'assistant') {
+        lastAssistant = messages[i];
+        break;
+      }
+    }
+    resolve(lastAssistant ? extractText((lastAssistant as { content?: unknown }).content) : null);
+  }
+
+  private scheduleTimeout(
+    setTimer: (timer: NodeJS.Timeout) => void,
+    clearTimer: () => void,
+    unsubscribe: () => void,
+    reject: (err: unknown) => void,
+  ): void {
+    const timer = setTimeout(() => {
+      clearTimer();
+      unsubscribe();
+      reject(new Error('waitForAssistantOutput timeout'));
+    }, WAIT_FOR_ASSISTANT_TIMEOUT_MS);
+    setTimer(timer);
   }
 
   private handleTaskError(instance: ChildInstance, err: unknown): void {
@@ -310,21 +343,9 @@ export class MultiAgentRuntime {
     }) => void
   ): () => void {
     return messageBus.onParentMessage((msg: unknown) => {
-      const finding = msg as { type: string; payload: unknown };
-      if (
-        finding.type === 'finding' &&
-        typeof finding.payload === 'object' &&
-        finding.payload !== null &&
-        (finding.payload as { childId?: string }).childId === childId
-      ) {
-        handler(finding.payload as {
-          childId: string;
-          file: string;
-          line?: number;
-          snippet?: string;
-          severity: 'info' | 'warning' | 'error';
-          message: string;
-        });
+      if (isFindingForChild(msg, childId)) {
+        const payload = (msg as { payload: { childId: string; file: string; line?: number; snippet?: string; severity: 'info' | 'warning' | 'error'; message: string } }).payload;
+        handler(payload);
       }
     });
   }
@@ -393,6 +414,49 @@ function extractText(content: unknown): string {
     return content;
   }
   return '';
+}
+
+/** Build the runtime result object from session creation output. */
+function buildChildRuntimeResult(
+  result: Awaited<ReturnType<typeof createAgentSessionFromServices>>,
+  services: NonNullable<ParentConfig['services']>,
+): CreateAgentSessionRuntimeResult {
+  return {
+    session: result.session,
+    services,
+    diagnostics: services.diagnostics,
+    extensionsResult: result.extensionsResult,
+    ...(result.modelFallbackMessage !== undefined
+      ? { modelFallbackMessage: result.modelFallbackMessage }
+      : {}),
+  };
+}
+
+/** Build the result message pushed to pendingResults and sent to parent. */
+function buildChildResult(
+  instance: ChildInstance,
+  output: string | null,
+): ResultMessage {
+  return {
+    type: 'result',
+    payload: {
+      output: output ?? '(no output)',
+      childId: instance.config.id,
+      findings: instance.findings,
+    },
+  };
+}
+
+/** Type guard: is this message a finding for the given child? */
+function isFindingForChild(msg: unknown, childId: string): boolean {
+  const finding = msg as { type?: string; payload?: unknown } | null;
+  return (
+    finding !== null &&
+    finding.type === 'finding' &&
+    typeof finding.payload === 'object' &&
+    finding.payload !== null &&
+    (finding.payload as { childId?: string }).childId === childId
+  );
 }
 
 export const multiAgentRuntime = new MultiAgentRuntime();

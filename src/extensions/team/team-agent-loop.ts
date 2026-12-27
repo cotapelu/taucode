@@ -73,6 +73,19 @@ export function completeTaskLoop(
  *  VÒNG LOOP CHÍNH — giống InteractiveMode while(true)
  *  Lấy task từ queue, gọi prompt, hoàn thành, lặp lại.
  * ═════════════════════════════════════════════════════════════════════ */
+async function claimNextTaskOrExit(
+  team: AgentTeam,
+  role: string
+): Promise<{ taskIndex: number | null; shouldExit: boolean }> {
+  const taskIndex = team.claimNextTask(role);
+  if (taskIndex === null) {
+    const action = await handleNoTask(team, role);
+    if (action === "exit") return { taskIndex: null, shouldExit: true };
+    return { taskIndex: null, shouldExit: false };
+  }
+  return { taskIndex, shouldExit: false };
+}
+
 export async function runAgentLoop(
   team: AgentTeam,
   role: string,
@@ -80,12 +93,9 @@ export async function runAgentLoop(
   controller: AbortController
 ): Promise<void> {
   while (!controller.signal.aborted) {
-    const taskIndex = team.claimNextTask(role);
-    if (taskIndex === null) {
-      const action = await handleNoTask(team, role);
-      if (action === "exit") break;
-      continue;
-    }
+    const { taskIndex, shouldExit } = await claimNextTaskOrExit(team, role);
+    if (shouldExit) break;
+    if (taskIndex === null) continue;
 
     try {
       await executeAgentPrompt(team, role, runtime, taskIndex);
@@ -93,7 +103,6 @@ export async function runAgentLoop(
     } catch (err) {
       handleAgentFailure(team, role, taskIndex, err);
     }
-    // Không break — tiếp tục vòng lặp lấy task tiếp theo
   }
 }
 
@@ -130,17 +139,34 @@ export async function executeAgentPrompt(
   if (!task) throw new Error(`Task ${taskIndex} not found`);
 
   const prompt = getPromptFn(runtime);
-
   const owns = team.taskOwns.get(taskIndex) ?? [];
   const mission = buildMission(taskIndex, task as string, owns);
 
   try {
-    const output = await prompt(mission);
-    const state = team.taskStatusMap.get(taskIndex);
-    if (state) state.result = String(output);
+    await runPrompt(prompt, mission, team, taskIndex);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    team.notifyUpdate(`Prompt error for ${role} on task ${taskIndex}: ${message}`);
-    throw err;
+    handlePromptError(team, role, taskIndex, err);
   }
+}
+
+async function runPrompt(
+  prompt: (mission: string) => Promise<unknown>,
+  mission: string,
+  team: AgentTeam,
+  taskIndex: number
+): Promise<void> {
+  const output = await prompt(mission);
+  const state = team.taskStatusMap.get(taskIndex);
+  if (state) state.result = String(output);
+}
+
+function handlePromptError(
+  team: AgentTeam,
+  role: string,
+  taskIndex: number,
+  err: unknown
+): never {
+  const message = err instanceof Error ? err.message : String(err);
+  team.notifyUpdate(`Prompt error for ${role} on task ${taskIndex}: ${message}`);
+  throw err;
 }

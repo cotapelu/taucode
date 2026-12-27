@@ -284,28 +284,46 @@ function shouldSaveAfterOp(opName: string, errors: string[]): boolean {
   return errors.length === 0 && opName !== "list";
 }
 
+async function executeTodoOperation(
+  _id: string,
+  params: unknown,
+  _signal: AbortSignal | null | undefined,
+  _onUpdate: unknown,
+  ctx: ExtensionContext
+): Promise<AgentToolResult<TodoToolDetails>> {
+  const session = await getSessionState(ctx);
+  const p = normalizeParams(params);
+  if (p === null) return invalidParamsResult(session);
+
+  const opCount = countOps(p);
+  if (opCount === 0) return noOpResult(session);
+  if (opCount > 1) return multiOpResult(session);
+
+  return await applyAndSave(session, p, ctx);
+}
+
+async function applyAndSave(
+  session: TodoSessionState,
+  p: Record<string, unknown>,
+  ctx: ExtensionContext
+): Promise<AgentToolResult<TodoToolDetails>> {
+  const { errors } = applyOp(session, p);
+  const opName = getOpName(p) ?? "";
+
+  if (shouldSaveAfterOp(opName, errors)) {
+    try { await saveToFile(ctx.cwd, session.items, session.nextId); } catch (e) {
+      errors.push(`Lưu file thất bại: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  return buildTodoResult(session, errors);
+}
+
 function createExecuteHandler(_api: ExtensionAPI): ToolDefinition<typeof PARAMETERS, TodoToolDetails>['execute'] {
   return async (_id, params, _signal, _onUpdate, ctx) => {
     const release = await FILE_MUTEX.lock();
     try {
-      const session = await getSessionState(ctx);
-      const p = normalizeParams(params);
-      if (p === null) return invalidParamsResult(session);
-
-      const opCount = countOps(p);
-      if (opCount === 0) return noOpResult(session);
-      if (opCount > 1) return multiOpResult(session);
-
-      const { errors } = applyOp(session, p);
-      const opName = getOpName(p) ?? "";
-
-      if (shouldSaveAfterOp(opName, errors)) {
-        try { await saveToFile(ctx.cwd, session.items, session.nextId); } catch (e) {
-          errors.push(`Lưu file thất bại: ${e instanceof Error ? e.message : String(e)}`);
-        }
-      }
-
-      return buildTodoResult(session, errors);
+      return await executeTodoOperation(_id, params, _signal, _onUpdate, ctx);
     } finally { release(); }
   };
 }

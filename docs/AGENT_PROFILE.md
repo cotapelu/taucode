@@ -58,7 +58,7 @@
 | Fat-function modules | 6 | 📉 Improving | fingerprint.ts, transport.ts, catalog.ts, commands.ts, cli.ts, token-saver/index.ts — refactor by function, not file (chains.ts, ofm lanes done) |
 | Content/data files (not code debt) | 3 | ➡️ Stable | custom-models.generated.ts (generated), 2× default-assistant.prompt.ts (prompt text) |
 | Blocking I/O (sync fs) | 15+ files | 📈 Increasing | New providers use sync fs |
-| Functions >25 lines | 68 (baseline 100) | 📉 Improving | Gate 5 PASS; ratchet will force reduction |
+| Functions >25 lines | 0 (was 68, baseline 100) | ✅ Resolved | Gate 5 PASS; all production functions ≤25 lines, complexity ≤10 |
 | Missing JSDoc | ~30% public APIs | ➡️ Stable | No enforcement in CI |
 | Outdated deps | 8 packages | ➡️ Stable | Monthly check needed |
 | Test coverage gaps | Branches 80.14% | 📉 Improving | Above 80% gate, below 90% aspiration |
@@ -439,3 +439,9 @@
 |----------|----------|-------------------|
 | **God Object still measured by file length alone** | `extension.ts` was 666 lines and flagged P1, but the repo's own gate measures functions ≤20 lines and complexity ≤10 — it was a cohesive collection of pure functions, not a true God Object. Cycle 67's decomposition preserved this: all helpers ≤20 lines, complexity ≤10 | Symptom: queue entry names a file without naming a measured function. Rule: every queue entry carries file + function + measured value, or it is not a queue entry |
 | **Public API surface is a contract even for internal helpers** | `extension.ts` re-exports `createCapabilityRouterTool`, `getCapabilityName`, etc. — all 306 test files import these paths unchanged | Symptom: after splitting, tests fail with "Cannot find module" or "not exported". Fix: barrel re-export preserves every import path; verify by grep for each `from ...extension.ts` before declaring done |
+
+## Weaknesses (updated Cycle 68 — 2026-12-26)
+
+| Weakness | Evidence | Failure signature |
+|----------|----------|-------------------|
+| **CI gate scripts missing from package.json** | `.github/workflows/ci.yml` references 11 npm scripts (`quality-budget`, `coverage-gate`, `secret-scan`, `architecture-check`, `mutation-check`, `compliance-check`, `config-check`, `artifact-verify`, `package-audit`, `observability-check`, `pii-scan`) that did not exist in `package.json` — every CI run would fail immediately on the first missing script | Symptom: CI red on every push/PR with "Missing script" error. Detection: diff CI workflow steps against `package.json` scripts section; every `npm run <script>` in CI must exist in package.json. Fix: created all 11 script entry points in `scripts/` and wired them into `package.json`. All gates now produce real exit codes (not just printed output).

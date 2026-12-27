@@ -261,29 +261,61 @@ function buildAgentMessagingOps(_mgr: MultiSessionManager): OpMap {
 
 /* ── Agent cache/getters operations ───────────────────────────── */
 
+const cacheWarmingOps: OpMap = {
+  sessionSetCacheWarmingMode: { handler: (mgr, p) => operationSessionSetCacheWarmingMode(mgr, { mode: p['mode'] as string }) },
+  getCacheWarmingStatus: { sync: true, handler: (mgr, p) => operationGetCacheWarmingStatus(mgr, p) },
+};
+
+const autoCompactionOps: OpMap = {
+  sessionSetAutoCompactionEnabled: { handler: (mgr, p) => operationSessionSetAutoCompactionEnabled(mgr, { enabled: p['enabled'] as boolean }) },
+  autoCompactionEnabled: { sync: true, handler: (mgr, p) => operationAutoCompactionEnabled(mgr, p) },
+  sessionAbortCompaction: { sync: true, handler: (mgr, p) => operationSessionAbortCompaction(mgr, p) },
+  sessionAbortBranchSummary: { sync: true, handler: (mgr, p) => operationSessionAbortBranchSummary(mgr, p) },
+};
+
+const autoRetryOps: OpMap = {
+  sessionSetAutoRetryEnabled: { handler: (mgr, p) => operationSessionSetAutoRetryEnabled(mgr, { enabled: p['enabled'] as boolean }) },
+  autoRetryEnabled: { sync: true, handler: (mgr, p) => operationAutoRetryEnabled(mgr, p) },
+  sessionAbortRetry: { sync: true, handler: (mgr, p) => operationSessionAbortRetry(mgr, p) },
+};
+
+const modelInfoOps: OpMap = {
+  getModelFallbackMessage: { sync: true, handler: (mgr, p) => operationGetModelFallbackMessage(mgr, p) },
+  getThinkingLevel: { sync: true, handler: (mgr, p) => operationGetThinkingLevel(mgr, p) },
+  getRoutedModel: { sync: true, handler: (mgr, p) => operationGetRoutedModel(mgr, p) },
+  getCallableToolNames: { sync: true, handler: (mgr, p) => operationGetCallableToolNames(mgr, p) },
+};
+
+const toolOps: OpMap = {
+  sessionSetActiveToolsByName: { handler: (mgr, p) => operationSessionSetActiveToolsByName(mgr, { toolNames: p['toolNames'] as string[] }) },
+};
+
+const modeOps: OpMap = {
+  getSteeringMode: { sync: true, handler: (mgr, p) => operationGetSteeringMode(mgr, p) },
+  getFollowUpMode: { sync: true, handler: (mgr, p) => operationGetFollowUpMode(mgr, p) },
+  sessionSetSteeringMode: { handler: (mgr, p) => operationSessionSetSteeringMode(mgr, { mode: p['mode'] as 'all' | 'one-at-a-time' }) },
+  sessionSetFollowUpMode: { handler: (mgr, p) => operationSessionSetFollowUpMode(mgr, { mode: p['mode'] as 'all' | 'one-at-a-time' }) },
+};
+
+const scopedModelOps: OpMap = {
+  getScopedModels: { sync: true, handler: (mgr, p) => operationGetScopedModels(mgr, p) },
+  sessionSetScopedModels: { handler: (mgr, p) => operationSessionSetScopedModels(mgr, { models: p['models'] as unknown[] }) },
+};
+
+const promptTemplateOps: OpMap = {
+  getPromptTemplates: { sync: true, handler: (mgr, p) => operationGetPromptTemplates(mgr, p) },
+};
+
 function buildAgentCacheGettersOps(_mgr: MultiSessionManager): OpMap {
   return {
-    sessionSetCacheWarmingMode: { handler: (m, p) => operationSessionSetCacheWarmingMode(m, { mode: p['mode'] as string }) },
-    getCacheWarmingStatus: { sync: true, handler: (m, p) => operationGetCacheWarmingStatus(m, p) },
-    sessionSetAutoCompactionEnabled: { handler: (m, p) => operationSessionSetAutoCompactionEnabled(m, { enabled: p['enabled'] as boolean }) },
-    autoCompactionEnabled: { sync: true, handler: (m, p) => operationAutoCompactionEnabled(m, p) },
-    sessionAbortCompaction: { sync: true, handler: (m, p) => operationSessionAbortCompaction(m, p) },
-    sessionAbortBranchSummary: { sync: true, handler: (m, p) => operationSessionAbortBranchSummary(m, p) },
-    sessionSetAutoRetryEnabled: { handler: (m, p) => operationSessionSetAutoRetryEnabled(m, { enabled: p['enabled'] as boolean }) },
-    autoRetryEnabled: { sync: true, handler: (m, p) => operationAutoRetryEnabled(m, p) },
-    sessionAbortRetry: { sync: true, handler: (m, p) => operationSessionAbortRetry(m, p) },
-    getModelFallbackMessage: { sync: true, handler: (m, p) => operationGetModelFallbackMessage(m, p) },
-    getThinkingLevel: { sync: true, handler: (m, p) => operationGetThinkingLevel(m, p) },
-    getRoutedModel: { sync: true, handler: (m, p) => operationGetRoutedModel(m, p) },
-    getCallableToolNames: { sync: true, handler: (m, p) => operationGetCallableToolNames(m, p) },
-    sessionSetActiveToolsByName: { handler: (m, p) => operationSessionSetActiveToolsByName(m, { toolNames: p['toolNames'] as string[] }) },
-    getSteeringMode: { sync: true, handler: (m, p) => operationGetSteeringMode(m, p) },
-    getFollowUpMode: { sync: true, handler: (m, p) => operationGetFollowUpMode(m, p) },
-    getScopedModels: { sync: true, handler: (m, p) => operationGetScopedModels(m, p) },
-    sessionSetScopedModels: { handler: (m, p) => operationSessionSetScopedModels(m, { models: p['models'] as unknown[] }) },
-    getPromptTemplates: { sync: true, handler: (m, p) => operationGetPromptTemplates(m, p) },
-    sessionSetSteeringMode: { handler: (m, p) => operationSessionSetSteeringMode(m, { mode: p['mode'] as 'all' | 'one-at-a-time' }) },
-    sessionSetFollowUpMode: { handler: (m, p) => operationSessionSetFollowUpMode(m, { mode: p['mode'] as 'all' | 'one-at-a-time' }) },
+    ...cacheWarmingOps,
+    ...autoCompactionOps,
+    ...autoRetryOps,
+    ...modelInfoOps,
+    ...toolOps,
+    ...modeOps,
+    ...scopedModelOps,
+    ...promptTemplateOps,
   };
 }
 

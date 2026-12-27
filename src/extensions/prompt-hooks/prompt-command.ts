@@ -18,14 +18,20 @@ export interface PromptCommandDeps {
 /** Build the argument completions for the `/prompt` command. */
 export function createPromptCommand(deps: PromptCommandDeps): { description: string; handler: (_argsString: string, ctx: ExtensionContext) => Promise<void>; getArgumentCompletions: (prefix: string) => AutocompleteItem[] } {
   return {
-    description: "Execute a built-in prompt (Built-in prompts) with optional argument substitution. Usage: /prompt <prompt-name> [args...]",
-    handler: async (_argsString: string, ctx: ExtensionContext): Promise<void> => {
-      await handlePromptCommand(_argsString, ctx, deps.prompts, deps.pi, deps.substituteArgs);
-    },
-    getArgumentCompletions: (prefix: string): AutocompleteItem[] => deps.prompts
-      .filter((p) => p.name.startsWith(prefix))
-      .map((p) => ({ value: p.name, label: p.name })),
+    description: buildPromptDescription(),
+    handler: (_argsString: string, ctx: ExtensionContext): Promise<void> => handlePromptCommand(_argsString, ctx, deps.prompts, deps.pi, deps.substituteArgs),
+    getArgumentCompletions: (prefix: string): AutocompleteItem[] => buildPromptCompletions(deps.prompts, prefix),
   };
+}
+
+function buildPromptDescription(): string {
+  return "Execute a built-in prompt (Built-in prompts) with optional argument substitution. Usage: /prompt <prompt-name> [args...]";
+}
+
+function buildPromptCompletions(prompts: PromptTemplate[], prefix: string): AutocompleteItem[] {
+  return prompts
+    .filter((p) => p.name.startsWith(prefix))
+    .map((p) => ({ value: p.name, label: p.name }));
 }
 
 function listPromptNames(prompts: PromptTemplate[]): string {
@@ -64,6 +70,28 @@ function showPromptNotFound(ctx: ExtensionContext, prompts: PromptTemplate[], pr
   ctx.ui.notify(`Prompt "${promptName}" not found. Available: ${listPromptNames(prompts)}`, 'error');
 }
 
+function resolvePrompt(
+  argsString: string,
+  ctx: ExtensionContext,
+  prompts: PromptTemplate[]
+): { promptName: string; promptArgs: string[]; prompt: PromptTemplate } | null {
+  if (argsString.length === 0) {
+    showPromptUsage(ctx, prompts);
+    return null;
+  }
+  const { promptName, promptArgs } = parsePromptArgs(argsString);
+  if (promptName === undefined) {
+    showPromptUsage(ctx, prompts);
+    return null;
+  }
+  const prompt = findPrompt(prompts, promptName);
+  if (prompt === undefined) {
+    showPromptNotFound(ctx, prompts, promptName);
+    return null;
+  }
+  return { promptName, promptArgs, prompt };
+}
+
 async function handlePromptCommand(
   argsString: string,
   ctx: ExtensionContext,
@@ -71,22 +99,12 @@ async function handlePromptCommand(
   pi: ExtensionAPI,
   substituteArgs: PromptSubstituter
 ): Promise<void> {
-  await Promise.resolve();
-  if (argsString.length === 0) {
-    showPromptUsage(ctx, prompts);
-    return;
-  }
+  const resolved = resolvePrompt(argsString, ctx, prompts);
+  if (resolved === null) return;
+  await executePromptContent(resolved.prompt, resolved.promptArgs, pi, ctx, substituteArgs);
+}
+
+function parsePromptArgs(argsString: string): { promptName: string | undefined; promptArgs: string[] } {
   const parts = argsString.split(/\s+/);
-  const promptName = parts[0];
-  const promptArgs = parts.slice(1);
-  if (promptName === undefined) {
-    showPromptUsage(ctx, prompts);
-    return;
-  }
-  const prompt = findPrompt(prompts, promptName);
-  if (prompt === undefined) {
-    showPromptNotFound(ctx, prompts, promptName);
-    return;
-  }
-  await executePromptContent(prompt, promptArgs, pi, ctx, substituteArgs);
+  return { promptName: parts[0], promptArgs: parts.slice(1) };
 }

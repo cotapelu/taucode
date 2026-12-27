@@ -53,24 +53,15 @@ function makeToObject(workspace: SharedWorkspace): () => Record<string, unknown>
 
 /** Create an AgentWorkspace facade over the given shared workspace. */
 export function createAgentWorkspace(workspace: SharedWorkspace): AgentWorkspace {
-  const clear = makeClear(workspace);
-  const set = makeSet(workspace);
-  const get = makeGet(workspace);
-  const getEntry = makeGetEntry(workspace);
-  const list = makeList(workspace);
-  const listByPrefix = makeListByPrefix(workspace);
-  const deleteKey = makeDeleteKey(workspace);
-  const toObject = makeToObject(workspace);
-
   return {
-    clear,
-    set,
-    get,
-    getEntry,
-    list,
-    listByPrefix,
-    delete: deleteKey,
-    toObject,
+    clear: makeClear(workspace),
+    set: makeSet(workspace),
+    get: makeGet(workspace),
+    getEntry: makeGetEntry(workspace),
+    list: makeList(workspace),
+    listByPrefix: makeListByPrefix(workspace),
+    delete: makeDeleteKey(workspace),
+    toObject: makeToObject(workspace),
     get underlying(): SharedWorkspace {
       return workspace;
     },

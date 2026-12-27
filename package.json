@@ -28,6 +28,18 @@
     "typecheck": "tsrs --noEmit",
     "fmt": "vp fmt",
     "clean": "rimraf dist coverage",
+    "quality-budget": "tsx scripts/quality-budget-runner.ts",
+    "coverage-gate": "tsx scripts/coverage-gate.ts",
+    "secret-scan": "tsx scripts/secret-scan.ts",
+    "architecture-check": "tsx scripts/architecture-check.ts",
+    "mutation-check": "tsx scripts/mutation-check.ts",
+    "compliance-check": "tsx scripts/compliance-check.ts",
+    "config-check": "tsx scripts/config-check.ts",
+    "artifact-verify": "tsx scripts/artifact-verify.ts",
+    "package-audit": "tsx scripts/package-audit.ts",
+    "observability-check": "tsx scripts/observability-check.ts",
+    "pii-scan": "tsx scripts/pii-scan.ts",
+    "quality-functions": "tsx scripts/find-long-functions.mjs",
     "prepare": "husky"
   },
   "dependencies": {

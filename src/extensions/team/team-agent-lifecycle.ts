@@ -103,9 +103,20 @@ async function createChildSession(
 ): Promise<unknown> {
   const cwd = computeAgentCwd(agentCwd, role, process.cwd());
   const paths = computeAgentPaths(team, agentCwd, role, { cwd, agentDir: cwd });
-  const newSession = (parentRuntime as { newSession?: unknown } | undefined)?.newSession;
+  const newSession = (parentRuntime as { newSession?: (opts: { cwd: string; agentDir: string; parentSession?: unknown }) => Promise<unknown> } | undefined)?.newSession;
   if (typeof newSession !== 'function') return undefined;
-  const child = await (newSession as (opts: { cwd: string; agentDir: string; parentSession?: unknown }) => Promise<unknown>)({ cwd, agentDir: paths.agentSessionDir, parentSession });
+  return await createChildSessionInner(newSession, cwd, paths.agentSessionDir, parentSession, team, role);
+}
+
+async function createChildSessionInner(
+  newSession: (opts: { cwd: string; agentDir: string; parentSession?: unknown }) => Promise<unknown>,
+  cwd: string,
+  agentSessionDir: string,
+  parentSession: unknown,
+  team: AgentTeam,
+  role: string
+): Promise<unknown> {
+  const child = await newSession({ cwd, agentDir: agentSessionDir, parentSession });
   if (child && typeof child === 'object' && 'session' in child && child.session) {
     const session = child.session as { subscribe?: unknown } | undefined;
     const subscribe = session?.subscribe as ((evt: unknown) => void) | undefined;
