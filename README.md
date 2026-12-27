@@ -25,16 +25,16 @@ Taucode là một coding agent chuyên sâu, tích hợp toàn bộ công cụ p
 
 ## Cài đặt
 
-Cài đặt nhanh bằng npm:
-
-```bash
-npm i -g github:cotapelu/taucode
-```
-
-Hoặc cài từ bản build đã sẵn sàng trên GitHub Releases:
+Cài đặt từ bản build đã sẵn sàng trên GitHub Releases (không cần build):
 
 ```bash
 npm i -g https://github.com/cotapelu/taucode/releases/latest/download/taucode.tgz
+```
+
+Hoặc cài trực tiếp từ source (npm sẽ clone repo và build):
+
+```bash
+npm i -g github:cotapelu/taucode
 ```
 
 Sau đó chạy:
