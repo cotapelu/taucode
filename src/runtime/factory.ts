@@ -21,7 +21,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 
 import { defaultAssistantPrompt } from '../prompts/index.js';
-import { detectProjectProfile, writeProjectProfile } from '../project-profile.js';
+import { detectProjectProfile, writeProjectProfile, isProfileFresh } from '../project-profile.js';
 // The shared logger, not `extensions/utils/logger.js`: this runs before any
 // extension exists, and the extension logger's console channel reaches stdout,
 // which breaks the `--mode json` contract. The shared logger writes to stderr
@@ -38,6 +38,13 @@ import { bootMark } from '../utils/boot-mark.js';
  */
 async function detectAndWriteProfile(cwd: string): Promise<void> {
   try {
+    // A recent profile document means the last measurement is still good: skip
+    // the ~500ms of shell-based detection and keep serving it (Cycle 71).
+    if (isProfileFresh()) {
+      bootMark('profile-skip-fresh');
+      logger.debug('Project profile is fresh; skipping detection');
+      return;
+    }
     const profile = await detectProjectProfile(cwd);
     await writeProjectProfile(profile);
     bootMark('after-writeProjectProfile');
@@ -145,8 +152,12 @@ interface RuntimeBuildResult {
 
 async function loadAddons(cwd: string): Promise<{ tools: unknown; extensions: ExtensionFactories }> {
   // Deferred import to avoid circular dependency with extensions registry.
+  bootMark('loadAddons-import-index-start');
   const { registerAllAddon } = await import('../index.js');
-  return registerAllAddon(cwd);
+  bootMark('loadAddons-registerAllAddon-start');
+  const result = registerAllAddon(cwd);
+  bootMark('loadAddons-registerAllAddon-done');
+  return result;
 }
 
 async function detectProfileAndBoot(cwd: string): Promise<void> {
@@ -155,8 +166,12 @@ async function detectProfileAndBoot(cwd: string): Promise<void> {
 }
 
 async function createServicesFromAddons(cwd: string, agentDir: string, addonExtensions: ExtensionFactories): Promise<AgentServices> {
+  bootMark('createServices-buildOptions-start');
   const servicesOptions = buildServicesOptions(cwd, agentDir, addonExtensions);
-  return await createAgentSessionServices(servicesOptions);
+  bootMark('createServices-createAgentSessionServices-start');
+  const services = await createAgentSessionServices(servicesOptions);
+  bootMark('createServices-createAgentSessionServices-done');
+  return services;
 }
 
 async function buildRuntimeFromOptions(options: Parameters<CreateAgentSessionRuntimeFactory>[0]): Promise<RuntimeBuildResult> {
@@ -167,8 +182,6 @@ async function buildRuntimeFromOptions(options: Parameters<CreateAgentSessionRun
   await detectProfileAndBoot(cwd);
 
   const { tools, extensions: addonExtensions } = await loadAddons(cwd);
-  bootMark('after-import-index');
-  bootMark('after-registerAllAddon');
   const services = await createServicesFromAddons(cwd, agentDir, addonExtensions);
   bootMark('after-createAgentSessionServices');
 

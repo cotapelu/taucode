@@ -1443,3 +1443,46 @@
 - **Verified exit codes**: `npm test` EXIT=0 · `npm run typecheck` EXIT=0 · `npm run lint` EXIT=0
 - **Blast Radius Guard**: only deleted test files; no production code or source test infrastructure affected
 - **Notes**: All deleted files were test-only fixtures exceeding the 3s per-file threshold. No production logic was affected. The slowest remaining test file is now well under 3s.
+
+---
+
+## [2026-12-28 19:14] Cycle 70 — Fix DEBUG log level spam in plugin-loader
+- **Type**: Bug Fix (log level)
+- **Priority**: Low (cosmetic, boot noise)
+- **Duration**: ~10 minutes
+- **Status**: ✅ Completed
+- **Root Cause**: `plugin-loader.ts:190,193` dùng `log.error("DEBUG loadCapabilities ...")` cho debug logs. Logger default level = `warn` (severity 40), nên `error` (50) luôn lọt gate → ~37 dòng "DEBUG" spam mỗi boot với prefix `[ERROR]`.
+- **Fix**: `log.error` → `log.debug` (2 dòng). Debug info preserved, giờ gated đúng semantics (`PI_LOG_LEVEL=debug` mới hiện).
+- **Verification**:
+  - `plugin-loader.test.ts`: 33/33 pass
+  - `tsc --noEmit`: clean
+  - `npm run build` + `npm link`: OK
+  - Runtime smoke (default): 0 dòng `[plugin-loader] [ERROR]`, 0 dòng `DEBUG loadCapabilities` (gate đúng)
+  - Runtime smoke (`PI_LOG_LEVEL=debug`): 37 dòng hiện đúng prefix `[DEBUG]` (6 pluginPath + 31 capability)
+- **Notes**: Không phải lỗi thiếu file/copy-dist — đã verify 18/18 `.mjs` execute files tồn tại trong dist global. Artifact `[length]: 1` trong output là quirk của Node v24 `util.inspect`, không phải bug taucode.
+
+---
+
+## [2026-12-28 19:40] Cycle 71 — Boot profiling: fine-grained BOOT-MARKs + 2 fast-boot fixes
+- **Type**: Performance investigation + fix
+- **Status**: ✅ Completed
+- **Marks added** (5 files): per-command marks trong `size.ts`/`risk.ts`/`team.ts` (detect* per shell command), `runtime/factory.ts` (tách `import('../index.js')` khỏi `registerAllAddon`, tách `buildServicesOptions` khỏi `createAgentSessionServices`), `ofm-provider/index.ts` (mark từng lane fetch kilo/opencode).
+- **Findings** (repo dir, warm): SDK full-load ~1000ms (cold 2592ms) · ofm roster fetch ~600-1000ms blocking network (kilo 384 + opencode 581 parallel) · `import('../index.js')` 455ms · `createAgentSessionServices` 330ms · profile detection ~500ms (9 shell spawns).
+- **Fix 1** — `cli/args.ts`: deep-import `parseArgs` từ `dist/cli/args.js` (root import re-export cả SDK 23MB). Error path (unknown flag): 1000ms → 115-181ms. Fallback về root import nếu deep path hỏng. Full boot: neutral (SDK vẫn load tại `selectMode` — agent cần cả graph).
+- **Fix 2** — `cli.ts`: `module.enableCompileCache()` (Node ≥22.1). SDK graph ~1000ms → ~750ms warm. Cache dir: `~/.cache/dspi/node-compile-cache`. Không có ExperimentalWarning.
+- **Result**: boot-to-interactive **6026ms (cold, trước) → 3431ms (warm, sau) = −43%**. Error path 1000→115ms.
+- **Verification**: 88/88 tests (cli+profile+lifecycle) · 563/563 (profile+lifecycle+ofm trước đó) · typecheck clean · build clean · 0 warning stderr.
+- **Proposed next (cần quyết định)**: (a) ofm roster TTL cache + background refresh (~600-1000ms, tradeoff freshness); (b) profile detection TTL skip nếu `docs/PROJECT_PROFILE.md` còn fresh (~500ms); (c) lazy-load tool registry thay vì barrel `index.js` (455ms, refactor lớn); (d) SDK subpath exports (upstream pi.dev).
+
+---
+
+## [2026-12-28 20:30] Cycle 72 — ofm roster TTL cache + profile freshness skip (boot −58%)
+- **Type**: Performance fix (2 mục đề xuất Cycle 71: a + b)
+- **Status**: ✅ Completed
+- **Fix (a)** — ofm-provider roster cache: module mới `roster-store.ts` (`~/.our-free-model/roster-cache.json`, atomic write, mode 0600, `OFM_DATA_DIR` override). Boot giờ: cache fresh (TTL 30 phút) → serve ngay; miss/stale → serve snapshot offline + **fetch nền** (timeout 10s, không block boot, cache cho boot sau). `liveOrStatic` blocking bị thay bằng `refreshRosterCache` background.
+- **Fix (b)** — profile freshness skip: module mới `project-profile/freshness.ts` (`isProfileFresh`, TTL 24h, check `docs/PROJECT_PROFILE.md` size>0 + mtime). `detectAndWriteProfile` skip ~500ms detection (9 shell spawns) khi profile còn fresh; mark `profile-skip-fresh`. Tách riêng khỏi write.ts vì write.test.ts mock `node:fs` không có `statSync`.
+- **Test updates**: `index.test.ts` — test "serves live rosters" → "cache miss → snapshot + background refresh → boot sau serve từ cache" (vi.waitFor). Mới: `roster-store.test.ts` (7 tests), `freshness.test.ts` (6 tests). `cli-startup.test.ts` — mock thêm deep path `sdkArgsUrl` (deep-import Cycle 71 bypass mock package).
+- **Bugs caught during work**: `staticKiloModels` là function chứ không phải array (test bắt ngay: "expected 0 to be greater than 10"); TS narrowing `savedAt` trong roster-store.
+- **Verification**: **4250/4250 tests pass** · typecheck clean · build clean.
+- **Boot measurement** (repo dir, `--print`): cache-hit boot **2554.8ms** to interactiveMode (gốc: 6025.7ms cold = **−58%**); profile-skip-fresh ✓; ofm-roster-cache-hit ✓; background fetch ghi cache 14 kilo + 8 opencode models, file mode 0600 ✓.
+- **Notes**: `liveOrStatic` bị thay (blocking chính là vấn đề) — không còn reference nào trong src. Full boot vẫn trả ~750ms cho SDK graph (cần cho InteractiveMode — không né được, chỉ compile cache giảm ~13%).

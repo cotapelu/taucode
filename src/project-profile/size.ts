@@ -7,6 +7,7 @@ import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import { logger } from '../logger.js';
+import { bootMark } from '../utils/boot-mark.js';
 import type { Evidence } from './types.js';
 
 const execAsync = promisify(exec);
@@ -28,10 +29,11 @@ const LARGE_FILES = 500;
 const LARGE_TESTS = 200;
 const LARGE_DEPS = 50;
 
-async function countWith(cwd: string, command: string): Promise<number> {
+async function countWith(cwd: string, command: string, label: string): Promise<number> {
   // A generous maxBuffer: these commands pipe through `wc -l`, but a
   // non-zero exit on a repository without git history must not be mistaken
   // for a detection failure.
+  bootMark(`detectSize-${label}-start`);
   const { stdout } = await execAsync(command, { cwd, maxBuffer: GREP_MAX_BUFFER });
   const n = parseInt(stdout.trim(), 10);
   return Number.isFinite(n) ? n : 0;
@@ -39,7 +41,7 @@ async function countWith(cwd: string, command: string): Promise<number> {
 
 /** Number of TypeScript/JavaScript files below `src`. */
 function countFiles(cwd: string): Promise<number> {
-  return countWith(cwd, 'find src -type f \\( -name "*.ts" -o -name "*.js" \\) 2>/dev/null | wc -l');
+  return countWith(cwd, 'find src -type f \\( -name "*.ts" -o -name "*.js" \\) 2>/dev/null | wc -l', 'files');
 }
 
 /** Number of lines of code below `src`. */
@@ -47,6 +49,7 @@ function countLines(cwd: string): Promise<number> {
   return countWith(
     cwd,
     'find src -type f \\( -name "*.ts" -o -name "*.js" \\) -exec cat {} + 2>/dev/null | wc -l',
+    'lines',
   );
 }
 
@@ -55,6 +58,7 @@ function countTests(cwd: string): Promise<number> {
   return countWith(
     cwd,
     'find src -type f \\( -name "*.test.*" -o -name "*.spec.*" \\) 2>/dev/null | wc -l',
+    'tests',
   );
 }
 

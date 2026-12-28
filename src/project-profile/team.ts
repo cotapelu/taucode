@@ -7,6 +7,7 @@ import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import { logger } from '../logger.js';
+import { bootMark } from '../utils/boot-mark.js';
 import type { Evidence } from './types.js';
 
 const execAsync = promisify(exec);
@@ -31,10 +32,11 @@ interface TeamEvidence {
   codeowners: boolean;
 }
 
-async function countWith(cwd: string, command: string): Promise<number> {
+async function countWith(cwd: string, command: string, label: string): Promise<number> {
   // A generous maxBuffer: these commands pipe through `wc -l`, but a
   // non-zero exit on a repository without git history must not be mistaken
   // for a detection failure.
+  bootMark(`detectTeam-${label}-start`);
   const { stdout } = await execAsync(command, { cwd, maxBuffer: GREP_MAX_BUFFER });
   const parsed = parseInt(stdout.trim(), 10);
   return Number.isNaN(parsed) ? 0 : parsed;
@@ -42,12 +44,12 @@ async function countWith(cwd: string, command: string): Promise<number> {
 
 /** Number of distinct authors in the last 30 days (at least one). */
 function countAuthors(cwd: string): Promise<number> {
-  return countWith(cwd, 'git shortlog -sne --all --since="30 days ago" 2>/dev/null | wc -l');
+  return countWith(cwd, 'git shortlog -sne --all --since="30 days ago" 2>/dev/null | wc -l', 'authors');
 }
 
 /** Number of commits in the last 30 days. */
 function countCommits(cwd: string): Promise<number> {
-  return countWith(cwd, 'git log --oneline --since="30 days ago" 2>/dev/null | wc -l');
+  return countWith(cwd, 'git log --oneline --since="30 days ago" 2>/dev/null | wc -l', 'commits');
 }
 
 /** Number of pull request branches, used as a proxy. */
@@ -55,6 +57,7 @@ function countPullRequests(cwd: string): Promise<number> {
   return countWith(
     cwd,
     'git branch -r 2>/dev/null | grep -E "(origin/PR-|origin/pull/)" | wc -l',
+    'prs',
   );
 }
 

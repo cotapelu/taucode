@@ -9,7 +9,7 @@
 
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
-const { sdkFactory } = vi.hoisted(() => ({
+const { sdkFactory, sdkArgsUrl } = vi.hoisted(() => ({
   sdkFactory: vi.fn(() => ({
     getAgentDir: () => "/tmp/agent",
     InteractiveMode: class {},
@@ -22,9 +22,15 @@ const { sdkFactory } = vi.hoisted(() => ({
       diagnostics: [],
     }),
   })),
+  // src/cli/args.ts imports parseArgs through the SDK's deep cli/args path
+  // (Cycle 71: the package root re-exports the whole SDK, and argument
+  // parsing must not pay for it). Mock that path too so the startup counts
+  // below stay meaningful; same factory, so one load still counts as one.
+  sdkArgsUrl: new URL("./cli/args.js", import.meta.resolve("@earendil-works/pi-coding-agent")).href,
 }));
 
 vi.mock("@earendil-works/pi-coding-agent", () => sdkFactory());
+vi.mock(sdkArgsUrl, () => sdkFactory());
 
 import { createDefaultDependencies } from "../cli/dependencies.js";
 import { runCli } from "../cli/run.js";

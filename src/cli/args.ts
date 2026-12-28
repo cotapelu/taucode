@@ -124,8 +124,29 @@ async function parseAgentCommand(argv: string[]): Promise<CliCommand> {
 /** Import the SDK and parse agent-mode flags (loaded on demand due to ~2s import cost). */
 async function importSdkParseArgs(argv: string[]): Promise<SdkParsedArgs> {
   bootMark('parseAgentCommand-before-import-sdk');
-  const { parseArgs } = await import("@earendil-works/pi-coding-agent");
+  const { parseArgs } = await importSdkArgsModule();
   return parseArgs(argv);
+}
+
+/**
+ * Fast path for parseArgs: import the SDK's cli/args module directly instead
+ * of the package root. The root re-exports the entire SDK (~23 MB of dist),
+ * and argument parsing needs none of it; --version/--help/error exits used to
+ * pay the full graph (measured: 1005ms root vs 151ms deep, warm). Falls back
+ * to the root import whenever the deep path cannot resolve (SDK layout
+ * change, bundler rewrite), so a bad upgrade degrades to the old speed
+ * instead of breaking the CLI.
+ */
+async function importSdkArgsModule(): Promise<{ parseArgs: (argv: string[]) => SdkParsedArgs }> {
+  try {
+    const entryUrl = import.meta.resolve("@earendil-works/pi-coding-agent");
+    const argsUrl = new URL("./cli/args.js", entryUrl).href;
+    const mod = (await import(argsUrl)) as { parseArgs?: (argv: string[]) => SdkParsedArgs };
+    if (typeof mod.parseArgs === "function") return { parseArgs: mod.parseArgs };
+  } catch {
+    // Deep path unavailable: fall through to the package root.
+  }
+  return await import("@earendil-works/pi-coding-agent");
 }
 
 /** Trả về lỗi nếu có cờ không được nhận biết. */

@@ -7,6 +7,7 @@ import { exec } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import { logger } from '../logger.js';
+import { bootMark } from '../utils/boot-mark.js';
 import type { Evidence } from './types.js';
 
 const execAsync = promisify(exec);
@@ -55,8 +56,9 @@ interface KeywordScan {
 }
 
 /** Count the repository lines that match the keyword pattern. */
-async function countMatches(cwd: string, words: string[]): Promise<KeywordScan> {
+async function countMatches(cwd: string, words: string[], level: string): Promise<KeywordScan> {
   const pattern = words.map(escapeRegex).join('|');
+  bootMark(`detectRisk-${level}-start`);
   try {
     const { stdout } = await execAsync(
       `git grep -i -E '${pattern}' -- . ':!node_modules' ':!dist' ':!.git' 2>/dev/null`,
@@ -86,7 +88,7 @@ async function scanAllLevels(cwd: string): Promise<{ counts: Record<string, numb
   const counts: Record<string, number> = {};
   let failed = false;
   for (const [level, words] of Object.entries(RISK_KEYWORDS)) {
-    const scan = await countMatches(cwd, words);
+    const scan = await countMatches(cwd, words, level);
     counts[level] = scan.count;
     failed = failed || scan.failed;
   }

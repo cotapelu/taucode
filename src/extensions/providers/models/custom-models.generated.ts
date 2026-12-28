@@ -1,6 +1,6 @@
 // THIS FILE IS AUTO-GENERATED
 // Source: https://models.dev/api.json
-// Generated: 2026-12-27T10:33:17.663Z
+// Generated: 2026-12-28T13:50:03.032Z
 // DO NOT EDIT MANUALLY - Run 'npm run generate-custom-models' to update
 
 import type { Model } from "@earendil-works/pi-ai";
@@ -974,7 +974,7 @@ export const CUSTOM_MODELS = {
         cacheWrite: 0,
       },
       contextWindow: 1048576,
-      maxTokens: 393216,
+      maxTokens: 384000,
     } satisfies Model<"openai-completions">,
     "deepseek/deepseek-v4-pro-0813": {
       id: "deepseek/deepseek-v4-pro-0813",
@@ -1114,7 +1114,7 @@ export const CUSTOM_MODELS = {
     } satisfies Model<"openai-completions">,
     "deepseek/deepseek-v4.1-flash-1214-ultrafast": {
       id: "deepseek/deepseek-v4.1-flash-1214-ultrafast",
-      name: "DeepSeek: DeepSeek V4.1 Flash 1214 Ultrafast (new)",
+      name: "DeepSeek: DeepSeek V4.1 Flash 1214 Ultrafast",
       api: "openai-completions",
       provider: "kilo",
       baseUrl: "https://api.kilo.ai/api/gateway",
@@ -1517,8 +1517,8 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.15,
         cacheWrite: 0,
       },
-      contextWindow: 1000000,
-      maxTokens: 943718,
+      contextWindow: 1048576,
+      maxTokens: 65536,
     } satisfies Model<"openai-completions">,
     "google/gemini-4-neon-fast": {
       id: "google/gemini-4-neon-fast",
@@ -1534,8 +1534,8 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.3,
         cacheWrite: 0,
       },
-      contextWindow: 1000000,
-      maxTokens: 1000000,
+      contextWindow: 1048576,
+      maxTokens: 1048576,
     } satisfies Model<"openai-completions">,
     "google/gemini-helium": {
       id: "google/gemini-helium",
@@ -1667,7 +1667,7 @@ export const CUSTOM_MODELS = {
       cost: {
         input: 0.14,
         output: 0.4,
-        cacheRead: 0,
+        cacheRead: 0.042,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -3015,23 +3015,6 @@ export const CUSTOM_MODELS = {
       },
       contextWindow: 262144,
       maxTokens: 128000,
-    } satisfies Model<"openai-completions">,
-    "nvidia/nemotron-3-ultra-550b-a55b:free": {
-      id: "nvidia/nemotron-3-ultra-550b-a55b:free",
-      name: "NVIDIA: Nemotron 3 Ultra (free)",
-      api: "openai-completions",
-      provider: "kilo",
-      baseUrl: "https://api.kilo.ai/api/gateway",
-      reasoning: true,
-      input: ["text"],
-      cost: {
-        input: 0,
-        output: 0,
-        cacheRead: 0,
-        cacheWrite: 0,
-      },
-      contextWindow: 1000000,
-      maxTokens: 65536,
     } satisfies Model<"openai-completions">,
     "nvidia/nemotron-3.5-lightning": {
       id: "nvidia/nemotron-3.5-lightning",
@@ -5972,7 +5955,7 @@ export const CUSTOM_MODELS = {
         cacheWrite: 0,
       },
       contextWindow: 1048576,
-      maxTokens: 131072,
+      maxTokens: 524288,
     } satisfies Model<"openai-completions">,
     "tencent/hy4.1-flash:tee": {
       id: "tencent/hy4.1-flash:tee",
@@ -6614,7 +6597,7 @@ export const CUSTOM_MODELS = {
       cost: {
         input: 1.4,
         output: 4.4,
-        cacheRead: 0.26,
+        cacheRead: 0.14,
         cacheWrite: 0,
       },
       contextWindow: 1024000,
@@ -7008,7 +6991,7 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.15,
         cacheWrite: 0,
       },
-      contextWindow: 1000000,
+      contextWindow: 1048576,
       maxTokens: 943718,
     } satisfies Model<"openai-completions">,
     "~google/gemini-pro-latest": {

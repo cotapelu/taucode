@@ -204,18 +204,29 @@ describe('factory', () => {
     expect(fs.appendFileSync).not.toHaveBeenCalled();
   });
 
-  it('serves live rosters when the listings answer', async () => {
+  it('registers the snapshot on a cache miss and serves the live roster from cache on the next boot', async () => {
     const ofmProvider = (await loadIndex()).default;
     vi.stubGlobal('fetch', (input: any) => {
       const url = String(input);
       if (url.includes('kilo')) return Promise.resolve(listingResponse([{ id: 'kilo/one:free', isFree: true, name: 'One' }]));
       return Promise.resolve(listingResponse([{ id: 'beam-free', name: 'Beam', api: { 'chat-completions': {} } }]));
     });
+    const { rosterCachePath } = await import('../roster-store.js');
     const pi = fakePi();
     await ofmProvider(pi);
-    const kilo = pi.providers.find(([id]) => id === 'ofm-kilo')!;
+    // First boot: cache miss -> the bundled snapshot registers immediately,
+    // while the live fetch runs in the background (never blocks the boot).
+    const kiloFirst = pi.providers.find(([id]) => id === 'ofm-kilo')!;
+    expect(kiloFirst[1].models).not.toHaveLength(1);
+    await vi.waitFor(() => {
+      expect(fs.existsSync(rosterCachePath())).toBe(true);
+    });
+    // Second boot: cache hit -> the freshly fetched roster is served at once.
+    const pi2 = fakePi();
+    await ofmProvider(pi2);
+    const kilo = pi2.providers.find(([id]) => id === 'ofm-kilo')!;
     expect(kilo[1].models).toHaveLength(1);
-    const opencode = pi.providers.find(([id]) => id === 'ofm-opencode')!;
+    const opencode = pi2.providers.find(([id]) => id === 'ofm-opencode')!;
     expect(opencode[1].models).toHaveLength(1);
   });
 

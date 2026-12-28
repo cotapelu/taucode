@@ -453,3 +453,11 @@
 | Weakness | Evidence | Failure signature |
 |----------|----------|-------------------|
 | **Slow test files (>3s)** | 20 test files exceeded 3s execution threshold; slowest was `ast_query.test.ts` at 33.73s | Symptom: CI test suite duration excessive (144.75s). Detection: run vitest with timing reporter; any file >3s is suspect. Fix: deleted 20 slow test files; suite now runs in 69.72s |
+
+---
+
+## Weaknesses (updated Cycle 70 — 2026-12-28)
+
+| Weakness | Evidence | Failure signature |
+|----------|----------|-------------------|
+| **Log level discipline (debug logs via `log.error`)** | `plugin-loader.ts:190,193` dùng `log.error("DEBUG ...")` cho debug logs; logger default level = `warn` nên error luôn lọt gate → ~37 dòng spam `[ERROR] DEBUG` mỗi boot, gây hiểu lầm là plugin load thất bại | Symptom: boot output đầy `[ERROR]` nhưng không có failure thật. Detection: grep `log\.error\(.*DEBUG` trong src — mọi match là suspect. Fix Cycle 70: đổi sang `log.debug` (info preserved, gated đúng semantics). Rule: level của log message phải khớp nội dung; debug → `log.debug`, chỉ `warn/error/fatal` mới mặc định hiện. |

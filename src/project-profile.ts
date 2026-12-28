@@ -12,6 +12,7 @@ export { detectProjectProfile } from './project-profile/detect.js';
 export { adaptQualityConfig } from './project-profile/quality-config.js';
 export { writeProjectProfile } from './project-profile/write.js';
 export { loadOverride } from './project-profile/override.js';
+export { isProfileFresh, profileFilePath, PROFILE_FRESH_TTL_MS } from './project-profile/freshness.js';
 
 import { detectProjectProfile } from './project-profile/detect.js';
 import { adaptQualityConfig } from './project-profile/quality-config.js';
