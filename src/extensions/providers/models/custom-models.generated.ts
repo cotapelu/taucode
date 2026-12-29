@@ -1,6 +1,6 @@
 // THIS FILE IS AUTO-GENERATED
 // Source: https://models.dev/api.json
-// Generated: 2026-12-29T12:00:13.850Z
+// Generated: 2026-12-29T14:20:58.315Z
 // DO NOT EDIT MANUALLY - Run 'npm run generate-custom-models' to update
 
 import type { Model } from "@earendil-works/pi-ai";
@@ -1650,7 +1650,7 @@ export const CUSTOM_MODELS = {
       cost: {
         input: 0.14,
         output: 0.4,
-        cacheRead: 0.041,
+        cacheRead: 0.042,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -5495,8 +5495,8 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.00145,
         cacheWrite: 0,
       },
-      contextWindow: 1048576,
-      maxTokens: 235929,
+      contextWindow: 262144,
+      maxTokens: 262144,
     } satisfies Model<"openai-completions">,
     "qwen/qwen4-max": {
       id: "qwen/qwen4-max",

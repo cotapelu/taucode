@@ -52,14 +52,28 @@ const CONFIG_DIR_NAME = () => dirname(getAgentDir()).split(/[/\\]/).pop() ?? ".p
 async function loadKeybindings(): Promise<Record<string, string>> {
   const configPath = join(homedir(), CONFIG_DIR_NAME(), "config.json");
   try {
-    await fsp.access(configPath);
     const content = await fsp.readFile(configPath, "utf-8");
     const config = JSON.parse(content) as { keybindings?: Record<string, string> };
     return config.keybindings ?? {};
-  } catch (e) {
-    log.warn("Failed to load config:", e);
+  } catch (e: unknown) {
+    // File chưa tồn tại là điều kiện bình thường (chưa cấu hình shortcut):
+    // bỏ qua im lặng, app vẫn chạy tiếp. Chỉ log warn khi file có nhưng hỏng.
+    if (isMissingFileError(e)) {
+      log.debug("Keybinding config not found, skipping:", configPath);
+      return {};
+    }
+    log.warn("Failed to load keybinding config:", e);
     return {};
   }
+}
+
+function isMissingFileError(e: unknown): boolean {
+  return (
+    e !== null &&
+    typeof e === "object" &&
+    "code" in e &&
+    (e as { code?: unknown }).code === "ENOENT"
+  );
 }
 
 function decodeModifiers(mod?: string): string[] {

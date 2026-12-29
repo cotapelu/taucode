@@ -164,6 +164,17 @@ describe('registerKeybindingExtension', () => {
     expect(inputs).toHaveLength(0);
   });
 
+  it('skips and keeps running when config file does not exist', async () => {
+    // Không viết config file vào dataDir → loadKeybindings phải bỏ qua im lặng
+    // và app vẫn chạy tiếp (không đăng ký listener, không ném lỗi).
+    const api = fakeApi();
+    registerKeybindingExtension(api);
+    const handler = api.on.mock.calls.find((call: any[]) => call[0] === 'session_start')![1];
+    await expect(handler({}, fakeCtx())).resolves.toBeUndefined();
+    expect(inputs).toHaveLength(0);
+    expect(sendUserMessage).not.toHaveBeenCalled();
+  });
+
   it('fires a bound command with ctrl+shift modifier', async () => {
     // \x1b[1;6C = CSI with modifier 6 (ctrl+shift) on arrow right
     await start({ team: 'ctrl+shift+right' });
