@@ -62,3 +62,81 @@ describe("registration table invariants", () => {
     expect(groupMarks).toEqual(["after-custom-tools", "after-renderers", "after-remaining-extensions"]);
   });
 });
+
+// ============================================================================
+// End of registration table invariants tests.
+// ============================================================================
+
+// ============================================================================
+// Invocation tests for factory.ts coverage (safeRegister, bootMark, error path)
+// ============================================================================
+
+import { describe as describe2, it as it2, expect as expect2, vi, beforeEach } from 'vitest';
+
+const loggerMock = vi.hoisted(() => ({ logger: { info: vi.fn(), error: vi.fn() } }));
+const bootMarkMock = vi.hoisted(() => ({ bootMark: vi.fn() }));
+const registerKiloProviderMock = vi.hoisted(() => vi.fn());
+
+vi.mock('../capability-system/extension.js', () => ({ default: vi.fn() }));
+vi.mock('../providers/kilo-provider.js', () => ({ registerKiloProvider: registerKiloProviderMock }));
+vi.mock('../providers/ofm-provider-provider.js', () => ({ registerOfmProvider: vi.fn() }));
+vi.mock('../providers/nvidia-provider.js', () => ({ registerNvidiaProvider: vi.fn() }));
+vi.mock('../tools/index.js', () => ({
+  registerTodosTool: vi.fn(), registerMemoryTool: vi.fn(), registerBashAction: vi.fn(),
+}));
+vi.mock('../team/index.js', () => ({ registerTeamTool: vi.fn() }));
+vi.mock('../tools/subtool-loader.js', () => ({ registerSubToolLoaderExtension: vi.fn() }));
+vi.mock('../tools/tool-template.js', () => ({ registerToolTemplate: vi.fn() }));
+vi.mock('../tools/skill-reader.js', () => ({ registerSkillReaderExtension: vi.fn() }));
+vi.mock('../hooks/auto-continue.js', () => ({ default: vi.fn() }));
+vi.mock('../hooks/auto-compact-85.js', () => ({ default: vi.fn() }));
+vi.mock('../context-logger.js', () => ({ default: vi.fn() }));
+vi.mock('../prompt-hooks/index.js', () => ({
+  default: vi.fn(), promptHookExtensionFull: vi.fn(),
+}));
+vi.mock('../session-tool/index.js', () => ({ default: vi.fn() }));
+vi.mock('../commands/provider-command.js', () => ({ registerProviderCommand: vi.fn() }));
+vi.mock('../commands/team-command.js', () => ({ registerTeamCommand: vi.fn() }));
+vi.mock('../master-tool/index.js', () => ({ registerMasterTool: vi.fn() }));
+vi.mock('../utils/logger.js', () => ({ logger: loggerMock.logger }));
+vi.mock('../piclaw-header.js', () => ({ default: vi.fn() }));
+vi.mock('../renderers/todos-renderer.js', () => ({ registerTodosRenderer: vi.fn() }));
+vi.mock('../renderers/memory-renderer.js', () => ({ registerMemoryRenderer: vi.fn() }));
+vi.mock('../team/team-widget.js', () => ({ registerTeamWidget: vi.fn() }));
+vi.mock('../renderers/branch-summary-renderer.js', () => ({ registerBranchSummaryRenderer: vi.fn() }));
+vi.mock('../renderers/team-ops-renderer.js', () => ({ registerTeamOpsRenderer: vi.fn() }));
+vi.mock('../keybinding/keybinding-extension.js', () => ({ registerKeybindingExtension: vi.fn() }));
+vi.mock('../utils/boot-mark.js', () => ({ bootMark: bootMarkMock.bootMark }));
+
+const namedAggregator = extensionsAggregator;
+
+describe2('factory.ts invocation coverage', () => {
+  beforeEach(() => {
+    bootMarkMock.bootMark.mockClear();
+    loggerMock.logger.info.mockClear();
+    loggerMock.logger.error.mockClear();
+    registerKiloProviderMock.mockReset();
+    registerKiloProviderMock.mockResolvedValue(undefined);
+  });
+
+  it2('registers all extensions and returns empty object', async () => {
+    const api = {} as any;
+    const result = await namedAggregator(api);
+    expect2(result).toEqual({});
+    expect2(loggerMock.logger.info).toHaveBeenCalled();
+  });
+
+  it2('safeRegister logs failure but continues', async () => {
+    registerKiloProviderMock.mockRejectedValueOnce(new Error('boom'));
+    const api = {} as any;
+    await namedAggregator(api);
+    expect2(loggerMock.logger.error).toHaveBeenCalledWith(
+      '[Extensions] Failed to register kilo-provider:',
+      expect.any(Error),
+    );
+  });
+
+  it2('named export matches default export', () => {
+    expect2(namedAggregator).toBe(extensionsAggregator);
+  });
+});

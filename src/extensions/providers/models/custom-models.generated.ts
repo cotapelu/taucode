@@ -1,6 +1,6 @@
 // THIS FILE IS AUTO-GENERATED
 // Source: https://models.dev/api.json
-// Generated: 2026-12-28T13:50:03.032Z
+// Generated: 2026-12-29T12:00:13.850Z
 // DO NOT EDIT MANUALLY - Run 'npm run generate-custom-models' to update
 
 import type { Model } from "@earendil-works/pi-ai";
@@ -451,7 +451,7 @@ export const CUSTOM_MODELS = {
     } satisfies Model<"openai-completions">,
     "anthropic/claude-opus-5.6": {
       id: "anthropic/claude-opus-5.6",
-      name: "Anthropic: Claude Opus 5.6 (new)",
+      name: "Anthropic: Claude Opus 5.6",
       api: "openai-completions",
       provider: "kilo",
       baseUrl: "https://api.kilo.ai/api/gateway",
@@ -536,7 +536,7 @@ export const CUSTOM_MODELS = {
     } satisfies Model<"openai-completions">,
     "anthropic/claude-sonnet-5.6": {
       id: "anthropic/claude-sonnet-5.6",
-      name: "Anthropic: Claude Sonnet 5.6 (new)",
+      name: "Anthropic: Claude Sonnet 5.6",
       api: "openai-completions",
       provider: "kilo",
       baseUrl: "https://api.kilo.ai/api/gateway",
@@ -1316,23 +1316,6 @@ export const CUSTOM_MODELS = {
       contextWindow: 1000000,
       maxTokens: 65000,
     } satisfies Model<"openai-completions">,
-    "google/gemini-3.1-flash-lite-preview": {
-      id: "google/gemini-3.1-flash-lite-preview",
-      name: "Gemini 3.1 Flash Lite Preview",
-      api: "openai-completions",
-      provider: "kilo",
-      baseUrl: "https://api.kilo.ai/api/gateway",
-      reasoning: true,
-      input: ["text", "image"],
-      cost: {
-        input: 0.25,
-        output: 1.5,
-        cacheRead: 0.025,
-        cacheWrite: 0.083333,
-      },
-      contextWindow: 1048576,
-      maxTokens: 65536,
-    } satisfies Model<"openai-completions">,
     "google/gemini-3.1-pro-preview": {
       id: "google/gemini-3.1-pro-preview",
       name: "Gemini 3.1 Pro Preview",
@@ -1667,7 +1650,7 @@ export const CUSTOM_MODELS = {
       cost: {
         input: 0.14,
         output: 0.4,
-        cacheRead: 0.042,
+        cacheRead: 0.041,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -2418,7 +2401,7 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.06,
         cacheWrite: 0,
       },
-      contextWindow: 1048576,
+      contextWindow: 1000000,
       maxTokens: 524288,
     } satisfies Model<"openai-completions">,
     "minimax/minimax-m3.1-flash": {
@@ -4776,9 +4759,9 @@ export const CUSTOM_MODELS = {
       reasoning: false,
       input: ["text"],
       cost: {
-        input: 0.14,
-        output: 0.8,
-        cacheRead: 0.05,
+        input: 0.09,
+        output: 0.55,
+        cacheRead: 0,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -5857,7 +5840,7 @@ export const CUSTOM_MODELS = {
     } satisfies Model<"openai-completions">,
     "subquadratic/subq-savant-1.5": {
       id: "subquadratic/subq-savant-1.5",
-      name: "Subquadratic: SubQ Savant 1.5 (new)",
+      name: "Subquadratic: SubQ Savant 1.5",
       api: "openai-completions",
       provider: "kilo",
       baseUrl: "https://api.kilo.ai/api/gateway",
@@ -6600,8 +6583,8 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.14,
         cacheWrite: 0,
       },
-      contextWindow: 1024000,
-      maxTokens: 943718,
+      contextWindow: 1000000,
+      maxTokens: 128000,
     } satisfies Model<"openai-completions">,
     "z-ai/glm-5.2-fast": {
       id: "z-ai/glm-5.2-fast",

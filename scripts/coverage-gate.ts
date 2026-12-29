@@ -2,8 +2,9 @@
 /**
  * Coverage Gate (npm run coverage-gate).
  *
- * Reads the coverage summary JSON produced by `npm run test -- --coverage`
- * and enforces the ceilings from vite.config.ts (all >= 80%).
+ * Reads the vitest v8 coverage-final.json and enforces >= 80% on
+ * statements, branches, functions, and lines (using statements as the
+ * line proxy, since vitest v8 reports line coverage through statements).
  *
  * Exit code 0 = all metrics pass. Exit code 1 = any metric below threshold.
  */
@@ -14,29 +15,48 @@ import { join } from 'node:path';
 const COVERAGE = join(process.cwd(), 'coverage/coverage-final.json');
 const THRESHOLD = 80;
 
-interface CoverageData {
-  [file: string]: {
-    s: { p: number }; // statements
-    b: { p: number }; // branches
-    f: { p: number }; // functions
-    l: { p: number }; // lines
-  };
+/** vitest v8 per-file entry shape. */
+interface V8Entry {
+  path: string;
+  s: Record<string, number>;   // statement id -> hit count
+  f: Record<string, number>;   // function id -> hit count
+  b: Record<string, number[]>; // branch id -> [taken, notTaken]
 }
 
 let ok = true;
 
-try {
-  const data: CoverageData = JSON.parse(readFileSync(COVERAGE, 'utf8'));
+function pct(covered: number, total: number): number {
+  return total === 0 ? 100 : (covered / total) * 100;
+}
 
-  let totalS = 0, totalB = 0, totalF = 0, totalL = 0;
+try {
+  const raw = JSON.parse(readFileSync(COVERAGE, 'utf8')) as Record<string, V8Entry>;
+
+  let totalStatements = 0, coveredStatements = 0;
+  let totalBranches = 0, coveredBranches = 0;
+  let totalFunctions = 0, coveredFunctions = 0;
   let count = 0;
 
-  for (const [file, cov] of Object.entries(data)) {
-    totalS += cov.s.p;
-    totalB += cov.b.p;
-    totalF += cov.f.p;
-    totalL += cov.l.p;
+  for (const [file, entry] of Object.entries(raw)) {
     count++;
+
+    // Statements (used as line proxy too)
+    const sIds = Object.keys(entry.s);
+    totalStatements += sIds.length;
+    coveredStatements += sIds.filter(id => (entry.s[id] ?? 0) > 0).length;
+
+    // Functions
+    const fIds = Object.keys(entry.f);
+    totalFunctions += fIds.length;
+    coveredFunctions += fIds.filter(id => (entry.f[id] ?? 0) > 0).length;
+
+    // Branches: each array is [taken, notTaken]
+    const bIds = Object.keys(entry.b);
+    totalBranches += bIds.length;
+    coveredBranches += bIds.filter(id => {
+      const hits = entry.b[id] ?? [];
+      return hits.some(h => h > 0);
+    }).length;
   }
 
   if (count === 0) {
@@ -44,29 +64,24 @@ try {
     process.exit(1);
   }
 
-  const avgS = totalS / count;
-  const avgB = totalB / count;
-  const avgF = totalF / count;
-  const avgL = totalL / count;
+  const stmtPct = pct(coveredStatements, totalStatements);
+  const branchPct = pct(coveredBranches, totalBranches);
+  const funcPct = pct(coveredFunctions, totalFunctions);
 
   console.log(
-    `Coverage Gate: statements=${avgS.toFixed(2)}% branches=${avgB.toFixed(2)}% functions=${avgF.toFixed(2)}% lines=${avgL.toFixed(2)}%`,
+    `Coverage Gate: statements=${stmtPct.toFixed(2)}% branches=${branchPct.toFixed(2)}% functions=${funcPct.toFixed(2)}% lines=${stmtPct.toFixed(2)}% (files=${count})`,
   );
 
-  if (avgS < THRESHOLD) {
-    console.error(`  FAIL: statements ${avgS.toFixed(2)}% < ${THRESHOLD}%`);
+  if (stmtPct < THRESHOLD) {
+    console.error(`  FAIL: statements ${stmtPct.toFixed(2)}% < ${THRESHOLD}%`);
     ok = false;
   }
-  if (avgB < THRESHOLD) {
-    console.error(`  FAIL: branches ${avgB.toFixed(2)}% < ${THRESHOLD}%`);
+  if (branchPct < THRESHOLD) {
+    console.error(`  FAIL: branches ${branchPct.toFixed(2)}% < ${THRESHOLD}%`);
     ok = false;
   }
-  if (avgF < THRESHOLD) {
-    console.error(`  FAIL: functions ${avgF.toFixed(2)}% < ${THRESHOLD}%`);
-    ok = false;
-  }
-  if (avgL < THRESHOLD) {
-    console.error(`  FAIL: lines ${avgL.toFixed(2)}% < ${THRESHOLD}%`);
+  if (funcPct < THRESHOLD) {
+    console.error(`  FAIL: functions ${funcPct.toFixed(2)}% < ${THRESHOLD}%`);
     ok = false;
   }
 } catch {

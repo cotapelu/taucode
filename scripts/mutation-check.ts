@@ -164,7 +164,6 @@ function runSuite(testFile: string, testTimeoutMs: number): { killed: boolean; o
   };
 }
 
-function main(): void {
 function processMutant(mutant: Mutant, sourcePath: string, original: string, target: any, survivors: string[]): void {
   writeFileSync(sourcePath, applyMutant(original, mutant));
   const { killed, output } = runSuite(target.test, target.testTimeoutMs ?? DEFAULT_TEST_TIMEOUT_MS);
