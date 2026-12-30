@@ -1646,3 +1646,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Wired (additive)**: package.json now exposes worker-race-check, chaos-check, cli-smoke-integration/contract/performance. **CI wiring (ci.yml) remains a user decision** — recommendation: add worker-race-check + chaos-check + cli-smoke suites to the CI job (all measured green; race gate sabotage-proven; §15 mandates a race detector in CI).
 - **Pattern logged (3rd decorative/broken-gate occurrence)**: C76 stale coverage artifact · C92b dup gate 83%-excluded+unwired · C92c race gate guaranteed-fail+orphaned. Profile rule extended: inventory scripts/ vs runners; run every orphan once; sabotage-prove any gate you trust.
 - **Verify**: worker-race EXIT=0 (20/20, 0 rejections, 2058ms) · sabotage EXIT=1 · revert EXIT=0 · chaos EXIT=0 · smoke 3/3 EXIT=0 · build EXIT=0. Full suite unchanged (no src change except the reverted sabotage): 4970/4970.
+
+---
+
+## Cycle 93 Update (2026-12-31) — Concurrency review done: REAL BUG #10 fixed; shared-state inventory clean
+
+- **Reviewed**: all 32 module-level mutable state candidates (§15 five-point analysis on top risk classes). Safe: lazy singletons (sync check-then-set is atomic in single-threaded Node), auto-compact guard (sync critical section + finally reset), tracing (resolved-before-load re-entry guard), TTL caches. **Found + fixed**: child-tools identity pointer (REAL BUG #10 — dead channel + latent race; see metrics).
+- **Wired**: the advertised child→parent tools now exist in child sessions via `customTools: buildChildToolDefinitions(childId)` (SDK seam), with bound-id execute closures.
+- **Remaining shared state**: documented-safe (list above). No further concurrency work queued.
+- **Tests**: 4970 → **4976** (342 files, 0 fail). All gates EXIT=0.

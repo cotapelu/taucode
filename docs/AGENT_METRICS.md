@@ -2126,3 +2126,27 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - cli-smoke: integration 10/10 · contract 17/17 · performance 6/6 PASS (build EXIT=0 first).
 - package.json: +5 npm scripts (additive; CI wiring = user decision with evidence attached).
 - 3rd decorative/broken-gate occurrence logged to profile (after C76 stale artifact, C92b 83%-excluded dup gate).
+
+---
+
+## [2026-12-31 20:00] Cycle 93 — Concurrency review: REAL BUG #10 (dead child-tools channel + pointer race) fixed
+- **Type**: Audit (§17 dim 3: Concurrency & Race) + Violation Fix (§15 five-point analysis)
+- **Duration**: ~50 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +6 tests (4970 → **4976**, 342 files, 0 fail)
+
+### Method (measure-first, no guessing)
+- Inventoried ALL module-level mutable state: 32 candidates (lazy singletons, guard flags, identity pointers, caches).
+- Five-point §15 analysis on the top 4 risk classes: auto-compact guard (sync critical section — safe), tracing otel (resolved-before-load re-entry guard — safe), circuit-breaker/registries (sync lazy singletons — safe), **child-tools identity pointer (RACE)**.
+
+### REAL BUG #10 (two compounding defects, probe-free proof by construction + RED→GREEN tests)
+1. **Dead feature**: the 5 advertised child tools (reportProgress/askQuestion/complete/error/emitFinding) were exported but NEVER registered into child sessions (no customTools anywhere). Child prompt says "gọi emitFinding" while the tool was absent → the whole child→parent streaming channel was dead; only the final result worked.
+2. **Latent race**: tools read global `currentChildId` set once per runTask, never reset; runTask is fire-and-forget → concurrent children (teamSize 2-4) churn it last-write-wins → A's messages route as B, emitFinding embeds wrong childId, askQuestion subscribes on wrong channel. Single-child runs masked it (4970 tests green).
+
+### Fix (test-first)
+- Id-explicit cores (*As) + `buildChildToolDefinitions(childId)` — execute closures BIND the id (race impossible); pointer functions delegate (contract preserved, existing tests untouched).
+- Runtime: `buildChildFactory(..., childId)` → SDK seam `customTools: buildChildToolDefinitions(childId)`.
+- Tests (6): bound-id routing vs hostile pointer, interleaved A/B attribution, askQuestion subscription id, runtime wiring sentinel, pointer regression.
+
+### Verify (exit codes)
+- RED 5/6 failed → fix → check EXIT=0 · multi-agent 137/137 · full suite **4976/4976** (342 files) · coverage-gate EXIT=0 (branches 97.68%, functions 89.87%)
