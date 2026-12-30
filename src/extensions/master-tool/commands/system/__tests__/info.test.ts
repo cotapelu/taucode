@@ -51,29 +51,44 @@ describe('system.info command', () => {
 
   describe('schema', () => {
     it('validates detailed flag', () => {
-      // schema is a TypeBox schema; check it has the detailed property
-      expect(schema).toBeDefined();
+      // Cycle-94 test-quality: assert the schema SHAPE (detailed is an
+      // optional boolean, no extra properties) instead of bare toBeDefined.
+      const s = schema as unknown as {
+        type: string;
+        properties?: { detailed?: { type?: string } };
+        additionalProperties?: boolean;
+      };
+      expect(s.type).toBe('object');
+      expect(s.properties?.detailed?.type).toBe('boolean');
+      expect(s.additionalProperties).toBe(false);
     });
   });
 
   describe('renderResult', () => {
     it('renders success result with theme', () => {
+      // Cycle-94 test-quality: the theme mock CAPTURES every styled string,
+      // so assert the rendered content through it (renderResult returns a
+      // Text component; the fg/bold calls are the observable seam).
       const theme: any = { fg: vi.fn((_k: string, s: string) => s), bold: vi.fn((s: string) => s) };
       const result = { code: 0, stdout: 'info', stderr: '', data: { platform: 'linux', arch: 'x64', hostname: 'h', cpu: { model: 'Intel', cores: 4 }, memory: { totalMB: 16384, freeMB: 8192, usedMB: 8192, usagePercent: 50 }, node: { version: 'v22.1.0', uptime: 100 } } };
-      const text = renderResult(result, undefined, theme);
-      expect(text).toBeDefined();
+      renderResult(result, undefined, theme);
+      expect(theme.fg).toHaveBeenCalledWith('accent', '🖥️  System Info');
+      expect(theme.fg).toHaveBeenCalledWith('accent', 'Intel');
+      expect(theme.fg).toHaveBeenCalledWith('text', 'linux x64');
+      expect(theme.fg).toHaveBeenCalledWith('text', 'v22.1.0');
+      expect(theme.fg).toHaveBeenCalledWith('muted', '8192MB / 16384MB');
     });
     it('renders error result', () => {
       const theme: any = { fg: vi.fn((_k: string, s: string) => s), bold: vi.fn((s: string) => s) };
       const result = { code: 1, stdout: '', stderr: 'boom' };
-      const text = renderResult(result, undefined, theme);
-      expect(text).toBeDefined();
+      renderResult(result, undefined, theme);
+      expect(theme.fg).toHaveBeenCalledWith('error', '❌ boom');
     });
     it('renders result without data', () => {
       const theme: any = { fg: vi.fn((_k: string, s: string) => s), bold: vi.fn((s: string) => s) };
       const result = { code: 0, stdout: 'plain text', stderr: '' };
-      const text = renderResult(result, undefined, theme);
-      expect(text).toBeDefined();
+      renderResult(result, undefined, theme);
+      expect(theme.fg).toHaveBeenCalledWith('text', 'plain text');
     });
   });
 });

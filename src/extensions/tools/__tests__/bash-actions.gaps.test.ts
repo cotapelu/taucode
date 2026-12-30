@@ -46,6 +46,11 @@ describe('bash-actions gaps (Cycle 129)', () => {
 
   describe('LRUCache coverage', () => {
     it('set() evicts existing key (cache.has branch)', async () => {
+      // Cycle-94 test-quality: the old test drove the has+delete+set branch
+      // but asserted NOTHING. The bash-tool execute mock is the observable
+      // seam: a cache HIT does not re-invoke it, an eviction makes the next
+      // call a MISS (new invocation).
+      const mockExecute = resetMock();
       executor = new BashActionExecutor(ctx, { cacheSize: 2, cacheDefaultTTL: 1000 });
       executor.registerAction({
         name: 'cmd',
@@ -54,10 +59,20 @@ describe('bash-actions gaps (Cycle 129)', () => {
         buildCommand: (args: any) => `echo ${args.id}`,
         options: { cache: { ttl: 1000 } }
       });
+      await executor.execute('cmd', { id: 1 }); // miss → invocation 1
+      await executor.execute('cmd', { id: 2 }); // miss → invocation 2
+      expect(mockExecute).toHaveBeenCalledTimes(2);
+      // Re-execute id=1: cache.has → delete → re-set (the branch under test).
+      // It is a HIT, so the bash tool must NOT be invoked again.
       await executor.execute('cmd', { id: 1 });
+      expect(mockExecute).toHaveBeenCalledTimes(2);
+      // id=3 fills the size-2 cache and evicts the LRU key (id=2, since id=1
+      // was just refreshed). id=2 must now MISS → invocation 3 proves the
+      // eviction actually happened (without it, id=2 would hit the cache).
+      await executor.execute('cmd', { id: 3 });
+      expect(mockExecute).toHaveBeenCalledTimes(3);
       await executor.execute('cmd', { id: 2 });
-      // Re-execute with id=1 to trigger has+delete
-      await executor.execute('cmd', { id: 1 });
+      expect(mockExecute).toHaveBeenCalledTimes(4);
     });
 
     it('get() returns null after expiry', async () => {

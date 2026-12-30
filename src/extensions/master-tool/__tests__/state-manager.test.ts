@@ -225,8 +225,9 @@ describe('StateManager', () => {
     });
 
     it('should do nothing if state not found', () => {
-      // Should not throw
-      manager.markDirty('nonexistent', ctx);
+      // Cycle-94 test-quality: the no-throw intent was implicit (a throw would
+      // fail the test); assert it explicitly.
+      expect(() => manager.markDirty('nonexistent', ctx)).not.toThrow();
     });
   });
 

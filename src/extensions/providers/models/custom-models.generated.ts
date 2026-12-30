@@ -1,6 +1,6 @@
 // THIS FILE IS AUTO-GENERATED
 // Source: https://models.dev/api.json
-// Generated: 2026-12-29T14:20:58.315Z
+// Generated: 2026-12-30T19:31:20.071Z
 // DO NOT EDIT MANUALLY - Run 'npm run generate-custom-models' to update
 
 import type { Model } from "@earendil-works/pi-ai";
@@ -1650,7 +1650,7 @@ export const CUSTOM_MODELS = {
       cost: {
         input: 0.14,
         output: 0.4,
-        cacheRead: 0.042,
+        cacheRead: 0.044,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -2909,7 +2909,7 @@ export const CUSTOM_MODELS = {
         input: 0.3,
         output: 1.2,
         cacheRead: 0.006,
-        cacheWrite: 0.3,
+        cacheWrite: 0,
       },
       contextWindow: 1048576,
       maxTokens: 1048576,
@@ -4793,9 +4793,9 @@ export const CUSTOM_MODELS = {
       reasoning: false,
       input: ["text"],
       cost: {
-        input: 0.09,
-        output: 0.3,
-        cacheRead: 0,
+        input: 0.1,
+        output: 0.32,
+        cacheRead: 0.05,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -5071,7 +5071,7 @@ export const CUSTOM_MODELS = {
         cacheWrite: 0,
       },
       contextWindow: 262144,
-      maxTokens: 65536,
+      maxTokens: 131072,
     } satisfies Model<"openai-completions">,
     "qwen/qwen3.5-397b-a17b": {
       id: "qwen/qwen3.5-397b-a17b",
@@ -5495,8 +5495,8 @@ export const CUSTOM_MODELS = {
         cacheRead: 0.00145,
         cacheWrite: 0,
       },
-      contextWindow: 262144,
-      maxTokens: 262144,
+      contextWindow: 1048576,
+      maxTokens: 235929,
     } satisfies Model<"openai-completions">,
     "qwen/qwen4-max": {
       id: "qwen/qwen4-max",

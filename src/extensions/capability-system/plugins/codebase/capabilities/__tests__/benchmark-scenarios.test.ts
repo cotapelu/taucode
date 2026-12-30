@@ -86,13 +86,16 @@ describe('benchmark-scenarios', () => {
 
   describe('benchCallGraph', () => {
     it('runs call graph scenario', async () => {
-      await benchCallGraph('/tmp', {} as any, 'safe_edit.ts');
+      // Cycle-94 test-quality: smoke-by-design (bench fns return void); make
+      // the contract explicit — resolves cleanly on representative input.
+      await expect(benchCallGraph('/tmp', {} as any, 'safe_edit.ts')).resolves.toBeUndefined();
     });
   });
 
   describe('benchDependencyTree', () => {
     it('runs dependency tree scenario', async () => {
-      await benchDependencyTree('/tmp', {} as any);
+      // Cycle-94: smoke-by-design — explicit resolves contract (see above).
+      await expect(benchDependencyTree('/tmp', {} as any)).resolves.toBeUndefined();
     });
   });
 
@@ -126,7 +129,9 @@ describe('benchmark-scenarios', () => {
 
   describe('runIteration', () => {
     it('runs known scenario', async () => {
-      await runIteration('analyze_file', '/tmp');
+      // Cycle-94: smoke-by-design — explicit resolves contract; the unknown
+      // scenario's rejection is asserted in the next test.
+      await expect(runIteration('analyze_file', '/tmp')).resolves.toBeUndefined();
     });
     it('throws on unknown scenario', async () => {
       await expect(runIteration('unknown_scenario', '/tmp')).rejects.toThrow('Unknown scenario');
