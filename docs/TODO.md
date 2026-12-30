@@ -76,7 +76,7 @@
 - File này không cần thiết nữa vì mục tiêu đã đạt; có thể lưu giữ làm lịch sử hoặc chuyển sang tracking coverage gap (branches 82.78%, funcs 87.47% đang trên gate 80% nhưng dưới aspiration ~90%).
 ---
 
-## Finding (Cycle 81, 2026-12-30): `theme.fg(...).bold()` dùng deprecated String.prototype.bold
+## Finding (Cycle 81, 2026-12-30): `theme.fg(...).bold()` dùng deprecated String.prototype.bold — ✅ CLOSED (Cycle 88, 2026-12-31): CONFIRMED BUG + FIXED
 
 **Phát hiện khi**: viết test renderResult cho `todo/manage.ts` (fail `this.text.trim is not a function` với mock object → probe theme thật).
 
@@ -92,3 +92,9 @@
 3. Nếu KHÔNG phải bug (có strip layer): ghi chú thích tại 1 chỗ + link finding này để người sau không re-derive.
 
 **Lý do không fix trong Cycle 81**: pattern pre-existing xuyên suốt 8 file; sửa = thay đổi output TUI (blast radius cần verify trực quan); task của cycle là coverage `todo/manage.ts` — mở rộng scope sẽ vi phạm §5.7.3.
+
+### Resolution (Cycle 88, 2026-12-31) — CONFIRMED BUG, FIXED
+- **Step 1 (verify)**: runtime probe against the installed SDK — `theme.fg('accent','TODO List').bold()` → `"<b>\u001b[38;2;167;152;215mTODO List\u001b[39m</b>"`. `Theme#fg` returns a primitive ANSI string (Proxy forwards, no wrapping); pi-tui strips no HTML. BUG CONFIRMED (MEDIUM, user-visible in interactive TUI).
+- **Step 2 (fix)**: 10 sites / 9 files → `theme.fg(color, theme.bold(text))` (repo's dominant idiom: todos-tool.ts:334, provider-command.ts:58). Actual count was 9 files, not 8 (dev/test.ts + team-widget.ts joined).
+- **Step 3 (pin)**: faithful ANSI mocks + invariant tests (no `<b>` + ANSI bold present) across renderers.test.ts (4 renderers), manage.test.ts, dev-test-coverage, team-widget (buildHeaderLines), and a FIRST-EVER test file for git status-renderer. Old mocks (FakeStyle.bold → plain text) had MASKED the bug — they encoded the wrong assumption that fg is chainable. One pre-existing assertion split where contiguity crossed a style boundary.
+- **Evidence**: suite 4944/4944 (338 files) · check EXIT=0 · coverage-gate EXIT=0. Commit see git log (fix(renderers): ...).

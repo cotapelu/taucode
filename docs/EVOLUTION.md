@@ -1578,3 +1578,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Scheduled-run candidate**: chains-decision.ts (154 mutants, ~690s projected) — điều kiện revisit: CI budget cho nightly tier.
 - **Tests**: 4932 → **4938** (337 files, 0 fail). All gates EXIT=0. Mutation gate EXIT=0 (92.7% ≥ 70%).
 - **Phase tiếp theo**: coverage queue EMPTY + mutation phase DONE → proactive steps còn lại (§19): security hardening, performance hunt, dependency audit, code smell scan. Hoặc chờ user chỉ định.
+
+---
+
+## Cycle 88 Update (2026-12-31) — `.bold()` finding CLOSED: real bug fixed across 9 files
+
+- **Resolution of the Cycle-81 tracked finding**: runtime-probed CONFIRM (fg → primitive ANSI → String.prototype.bold → `<b>` tags; pi-tui strips none) → fixed 10 sites / 9 files with the repo's dominant idiom `theme.fg(color, theme.bold(text))` → pinned with faithful-mock invariant tests on 5 surfaces + first-ever test file for git status-renderer.
+- **Lesson promoted to profile**: mocks that deviate from the real contract (FakeStyle.bold returning plain text) mask bugs — the test suite was green for the bug's entire life. Contract-faithful mocks + invariant assertions are the fix pattern.
+- **Tests**: 4938 → **4944** (338 files, 0 fail). All gates EXIT=0.
+- **Findings queue**: EMPTY (all Cycle-81/82 findings resolved: .bold() fixed; parser boundaries pinned as behaviour; regex-shadowing lesson logged Cycle 82).

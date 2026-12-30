@@ -1961,3 +1961,30 @@ Coverage queue EMPTY. Options theo §19 proactive: (a) mutation testing run (gat
 
 ### Verify (exit codes)
 - Mutation gate EXIT=0 (92.7% ≥ 70%) · `npm run check` EXIT=0 · full suite **4938/4938** (337 files) EXIT=0 · scoped aqm 75/75
+
+---
+
+## [2026-12-31 05:15] Cycle 88 — `.bold()` finding CLOSED: confirmed real bug, fixed 10 sites / 9 files, test contracts upgraded
+- **Type**: Violation Fix (REAL BUG #6 — user-visible TUI output corruption) + test-contract repair
+- **Priority**: P2 (MEDIUM severity, tracked since Cycle 81, verification step executed this cycle)
+- **Duration**: ~50 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +6 tests (4938 → **4944**, 338 files, 0 fail — first test file ever for git status-renderer)
+- **Coverage Delta**: stable (stmts 93.74 / branch 97.68 / funcs 89.85 — coverage-gate EXIT=0; fix touches render strings, not branch structure)
+
+### Verification (TODO.md step 1 — evidence, not assumption)
+Runtime probe vs installed SDK: `theme.fg('accent','TODO List').bold()` → `"<b>\u001b[38;2;167;152;215mTODO List\u001b[39m</b>"`. Chain: `theme` = Proxy forwarding to Theme instance → `fg()` returns PRIMITIVE ANSI string → `.bold()` = deprecated `String.prototype.bold` (lib.es5) → `<b>…</b>`; pi-tui strips no HTML. **BUG CONFIRMED** — interactive TUI headers rendered literal `<b>` tags.
+
+### Fix (step 2)
+`theme.fg(color, theme.bold(text))` — the repo's own dominant idiom (todos-tool.ts:334, provider-command.ts:58). 10 sites / 9 files (the Cycle-81 estimate of 8 was short: dev/test.ts + team-widget.ts). piclaw-header.ts + capability extension already correct.
+
+### Test-contract repair (the deeper lesson)
+The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they encoded the author's wrong assumption (fg chainable). A mock that deviates from the real contract lets bugs live forever. Upgraded: faithful ANSI mocks + invariant tests (no `<b>` + `\x1b[1m` present) across 5 test surfaces; team-widget.coverage.test.ts even had a comment ADMITTING ".bold() adds <b> tags" — the author knew. One pre-existing assertion split (contiguity across a style boundary = rendering artifact, not contract).
+
+### Verify (exit codes)
+- Full suite **4944/4944** (338 files) EXIT=0 · `npm run check` EXIT=0 · `npm run coverage-gate` EXIT=0
+- Scoped 5 suites 91/91 EXIT=0 (pre-full-gate iteration)
+
+### Notes
+- TODO.md finding marked CLOSED with 3-step resolution evidence.
+- Remaining tracked items: NONE open from this session's findings queue. chains-decision mutation candidate (154 mutants) remains in EVOLUTION as scheduled-run option.
