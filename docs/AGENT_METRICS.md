@@ -1988,3 +1988,32 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 ### Notes
 - TODO.md finding marked CLOSED with 3-step resolution evidence.
 - Remaining tracked items: NONE open from this session's findings queue. chains-decision mutation candidate (154 mutants) remains in EVOLUTION as scheduled-run option.
+
+---
+
+## [2026-12-31 06:00] Cycle 89 — Security hardening: REAL BUG #7 (command injection) + functional bug in `find` action
+- **Type**: Violation Fix (SECURITY §9.15 + functional contract) — proactive security step
+- **Priority**: P1 (injection surface in a defense that CLAIMED safety; DREAD-lite: vector = prompt-injection via file content → agent tool call; impact = arbitrary command exec — privilege delta small vs the 'run' action, but the escaping defense was broken and the action was functionally dead)
+- **Duration**: ~40 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +8 tests (4944 → **4952**, 339 files, 0 fail — first test file for bash-actions/)
+
+### Discovery (measure-first)
+- Gates: npm audit **0 vulns** · secret-scan clean · pii-scan clean (Cycle-75 state holds).
+- npm outdated: 7 packages behind — PATCH/MINOR dev tools + typescript 6→7 (MAJOR). **REPORT ONLY** per §2 (lockfile = cô lập vùng tác động, cần yêu cầu đích danh).
+- Exec-surface audit: bash_action delegates real shell to the SDK bash tool; the in-repo surface = `action.buildCommand(args)`. Registered actions: run (arbitrary BY DESIGN, rate-limited, documented DANGEROUS), find (glob), list/stats/help (empty commands).
+
+### REAL BUG #7 (red-probed, fixed, pinned) — glob-action.ts ('find')
+1. **INJECTION**: `escapeSingleQuotes(JSON.stringify(value))` → values sat inside bash DOUBLE quotes — double quotes do NOT escape `$`/backticks → pattern `$(touch /tmp/pwned)` EXECUTED (probe: pwned file created; backtick variant too). The escape helper defended the wrong character class for its quoting context.
+2. **FUNCTIONAL**: the same double quotes SUPPRESSED glob expansion — `echo "src/**/*.ts"` printed the pattern literally; an action documented as "Find files by glob pattern (supports **)" never listed a file.
+
+**Fix**: target travels as a POSITIONAL PARAMETER — `bash -c 'shopt -s globstar nullglob; echo $1' _ '<shell-quoted>'`. Expansion results are not rescanned for $()/backticks (injection inert); unquoted $1 restores globstar+nullglob (contract); shellQuote keeps the value literal across the outer shell layer. escapeSingleQuotes removed (orphaned by the change, §5.7.3). Trade-off documented: unquoted $1 word-splits space-containing patterns.
+
+**Tests (8, first-ever for bash-actions/)**: string contract (script body minimal, value never inside, quote idiom) + REAL execSync runs (the SDK execution path): globstar lists files, $() + backtick payloads inert, nullglob empty, embedded quote literal.
+
+### Verify (exit codes)
+- Full suite **4952/4952** (339 files) EXIT=0 · `npm run check` EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped 8/8
+
+### Remaining security surface (next proactive candidates)
+- sub-tools: computer-use.ts + http.ts matched the exec grep — unaudited this cycle.
+- chains-decision mutation candidate (154 mutants) — EVOLUTION scheduled-run option.

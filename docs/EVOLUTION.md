@@ -1587,3 +1587,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Lesson promoted to profile**: mocks that deviate from the real contract (FakeStyle.bold returning plain text) mask bugs — the test suite was green for the bug's entire life. Contract-faithful mocks + invariant assertions are the fix pattern.
 - **Tests**: 4938 → **4944** (338 files, 0 fail). All gates EXIT=0.
 - **Findings queue**: EMPTY (all Cycle-81/82 findings resolved: .bold() fixed; parser boundaries pinned as behaviour; regex-shadowing lesson logged Cycle 82).
+
+---
+
+## Cycle 89 Update (2026-12-31) — Security hardening: injection fixed in `find` action (REAL BUG #7)
+
+- **Audit**: npm audit 0 / secret-scan clean / pii-scan clean (holds). Exec-surface = action.buildCommand (real shell delegated to SDK). glob-action: INJECTION ($()/backtick inside double quotes) + FUNCTIONAL (globbing suppressed) — both runtime-probed, fixed via positional parameters, 8 tests pin contract + real execution.
+- **Dependency posture**: 7 packages behind (PATCH/MINOR + typescript 6→7 MAJOR) — report-only per §2; update decision belongs to the user.
+- **Tests**: 4944 → **4952** (339 files, 0 fail). All gates EXIT=0.
+- **Next proactive candidates**: sub-tools exec audit (computer-use.ts, http.ts — matched exec grep, unaudited); chains-decision mutation scheduled-run (154 mutants).
