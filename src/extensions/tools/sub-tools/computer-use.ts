@@ -49,11 +49,15 @@ export const readSchema = Type.Object({
 /**
  * List directory contents (ls)
  */
-/** The `ls` flags for one call: `-la` for all, `-lR` for recursive, else `-l`. */
+/**
+ * The `ls` flags for one call: `-la` for all, `-lR` for recursive, else `-l`.
+ * An explicit path is passed after `--` so a leading '-' in it can never be
+ * parsed as an option (§9.15; probed: `ls -l -- '-dashdir'` works).
+ */
 function lsFlags(all: boolean, recursive: boolean, path?: string): string[] {
   if (all) return ['-la'];
   if (recursive) return ['-lR'];
-  return path !== undefined ? ['-l', path] : ['-l'];
+  return path !== undefined ? ['-l', '--', path] : ['-l'];
 }
 
 export async function executeLs(
@@ -65,7 +69,12 @@ export async function executeLs(
   const { path, recursive = false, all = false } = args as { path?: string; recursive?: boolean; all?: boolean };
   try {
     const targetPath = path ?? cwd;
-    const execOpts: { cwd: string; signal?: AbortSignal } = { cwd: targetPath };
+    // The spawn cwd is the CALLER's cwd, not the target: the path travels as a
+    // command argument, and setting cwd to it too double-resolved relative
+    // paths (`ls -l src` inside `src` → "cannot access 'src'" — probed, fixed
+    // Cycle 90). Absolute paths ignore cwd either way; all/recursive modes
+    // pass no path argument and list the caller cwd, as before.
+    const execOpts: { cwd: string; signal?: AbortSignal } = { cwd };
     if (signal !== undefined) execOpts.signal = signal;
     if (!ctx) throw new Error('Context not available');
     const result = await ctx.exec("ls", lsFlags(all, recursive, path), execOpts);
@@ -130,6 +139,12 @@ export async function executeFind(
   if (pattern.length === 0 || hasShellMetacharacter(pattern)) {
     return buildFindErrorResult(`invalid pattern (contains shell metacharacters)`);
   }
+  // find's `--` does NOT protect a leading-dash PATH (GNU find quirk, probed
+  // Cycle 90: `find -- '-dashdir' …` → "unknown predicate"), so such paths are
+  // refused outright — they would be parsed as options (§9.15 fail-closed).
+  if (path.startsWith('-')) {
+    return buildFindErrorResult('invalid path (leading "-" is parsed as a find option; use an absolute or ./-prefixed path, or the bash tool)');
+  }
   try {
     const execOpts: { cwd: string; signal?: AbortSignal } = { cwd };
     if (signal !== undefined) execOpts.signal = signal;
@@ -160,7 +175,9 @@ function buildGrepArgs(options: { pattern: string; include?: string; exclude?: s
   if (options.include !== undefined && options.include !== "") grepArgs.push("--include", options.include);
   if (options.exclude !== undefined && options.exclude !== "") grepArgs.push("--exclude", options.exclude);
   grepArgs.push("-r"); // recursive
-  grepArgs.push(options.pattern);
+  // `--` before the pattern: a leading '-' in it must be the pattern, never an
+  // option (§9.15; probed: `grep -r -- '-foo'` matches literal '-foo').
+  grepArgs.push("--", options.pattern);
   return grepArgs;
 }
 

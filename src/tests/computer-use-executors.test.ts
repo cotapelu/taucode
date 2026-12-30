@@ -41,10 +41,12 @@ describe('executeLs', () => {
     }
   });
 
-  it('appends -l <path> when a path is given', async () => {
+  it('appends -l -- <path> when a path is given (Cycle 90: -- separator)', async () => {
     const { ctx, calls } = fakeCtx();
     await executeLs({ path: '/p' }, '/cwd', undefined, ctx);
-    expect(calls[0].args).toEqual(['-l', '/p']);
+    // Re-pinned contract: the path travels after `--` so a leading '-' can
+    // never be parsed as an option (§9.15). See sub-tools/__tests__.
+    expect(calls[0].args).toEqual(['-l', '--', '/p']);
   });
 
   it('falls back to stderr and flags non-zero exits', async () => {
@@ -67,7 +69,8 @@ describe('executeGrep', () => {
   it('searches recursively and forwards ignoreCase/include/exclude', async () => {
     const { ctx, calls } = fakeCtx();
     await executeGrep({ pattern: 'todo', ignoreCase: true, include: '*.ts', exclude: 'node_modules' }, '/cwd', undefined, ctx);
-    expect(calls[0].args).toEqual(['-i', '--include', '*.ts', '--exclude', 'node_modules', '-r', 'todo']);
+    // Re-pinned contract (Cycle 90): `--` separates the pattern from options.
+    expect(calls[0].args).toEqual(['-i', '--include', '*.ts', '--exclude', 'node_modules', '-r', '--', 'todo']);
     expect(calls[0].opts.cwd).toBe('/cwd');
   });
 
