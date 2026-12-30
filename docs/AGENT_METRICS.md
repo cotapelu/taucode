@@ -1864,3 +1864,27 @@ dependency-tree-graph.ts (19) · call-graph-build.ts (13) · ast_query.ts (10)
 
 ### Queue (next, by uncovered branches)
 call-graph-build.ts (13) · ast_query.ts (10) · analyze-ast-handlers.ts (— re-measure needed)
+
+---
+
+## [2026-12-31 02:50] Cycle 85 — Coverage queue item #10: call-graph-build.ts (50% → 100% branch)
+- **Type**: Test improvement (T) — per-file doctrine
+- **Priority**: P2 (13 uncovered branches @ 50%)
+- **Duration**: ~25 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +18 tests (4909 → **4927**, 336 files, 0 fail)
+- **Coverage Delta**: Branches 97.51% → **97.60%**; statements 93.57% → 93.69%, functions 89.71% → 89.76% (coverage-gate EXIT=0)
+
+### Work
+- call-graph-build.test.ts +18 tests — **13/13 arms covered → 100% branch** (first file in the queue reaching 100%):
+  - edgeFor: local/imported callee resolution qua importCandidates index, 5 null-filter arms (unknown callee, wrong original name, absent candidate file, missing caller key)
+  - nameFilter: pass/match/mismatch + invalid-regex exact-match fallback — kể cả node name là invalid regex本身 (`odd[name`), where fallback là con đường DUY NHẤT có thể connect nó
+  - buildEdges: null-edge skip, limit truncation, falsy/under-limit arms
+  - collectUniqueNodes: dedup file:name + edge-endpoint add/skip arms
+  - buildResult: stats + empty
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4927/4927** (336 files) EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped 18/18 (100% branch)
+
+### Queue
+ast_query.ts (10) — mục cuối trong queue coverage. Sau đó: proactive analysis (10 bước §19) hoặc mutation testing (gate 5b, target ≥70% killed).

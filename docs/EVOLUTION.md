@@ -1551,3 +1551,11 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Coverage trajectory**: branches 97.39% → **97.51%**; dependency-tree-graph.ts 58.7% → **93.5%** (29 tests; 3 remaining arms NOT TESTABLE with proven mechanisms; MAX_CYCLES cap fired on both reachable arms via hub fixture).
 - **Tests**: 4880 → **4909** (335 files, 0 fail). All gates EXIT=0.
 - **Queue (next, by uncovered branches)**: call-graph-build.ts (13) · ast_query.ts (10) — queue đang cạn; các mục còn lại <20 arms, nhiều arm defensive. Sau khi hết queue → chuyển sang proactive analysis (10 bước §19) hoặc mutation testing (target ≥70% killed, gate 5b đã wire).
+
+---
+
+## Cycle 85 Update (2026-12-31) — Tenth coverage file burned: call-graph-build.ts → 100%
+
+- **Coverage trajectory**: branches 97.51% → **97.60%**; call-graph-build.ts 50% → **100%** (18 tests; first file in the burn queue to reach 100% branch).
+- **Tests**: 4909 → **4927** (336 files, 0 fail). All gates EXIT=0.
+- **Queue**: ast_query.ts (10) — mục cuối. Sau queue → proactive analysis hoặc mutation testing (gate 5b đã wire, target ≥70% killed).
