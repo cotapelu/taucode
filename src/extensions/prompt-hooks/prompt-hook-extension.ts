@@ -3,6 +3,18 @@ import { createLogger } from '../utils/logger.js';
 import { getAllBuiltinPrompts } from './prompts/index.js';
 import { createGoalCommand } from './goal-command.js';
 import { createPromptCommand } from './prompt-command.js';
+// Cycle 91 — SINGLE SOURCE for the parser/substituter: the SANITIZED
+// implementation in prompt-hooks.ts. This file used to carry a private
+// UNSANITIZED copy; both entries register /prompt on the same command map and
+// the SDK's Map.set is last-write-wins, so the unsanitized copy silently won
+// at runtime while the sanitized defense sat dead (probe-verified: a \x01 in
+// an argument reached sendUserMessage). The substitution ORDER was identical
+// in both copies — sanitization was the only behavioral difference (diffed
+// function-by-function before consolidating, Cycle-43 discipline).
+import { parseCommandArgs, substitutePromptArgs } from './prompt-hooks.js';
+
+// Re-exported so existing consumers/tests keep importing them from here.
+export { parseCommandArgs, substitutePromptArgs };
 
 const logger = createLogger('PromptHook');
 
@@ -29,85 +41,7 @@ export default function(pi: ExtensionAPI): void {
   );
 }
 
-/**
- * Parses a command line string into arguments, respecting quoted strings.
- * @param input - Raw input string
- * @returns Array of argument strings
- */
-export function parseCommandArgs(input: string): string[] {
-  const result: string[] = [];
-  const regex = /[^\s"']+|"([^"]*)"|'([^']*)'/g;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(input)) !== null) {
-    if (match[1] !== undefined) {
-      result.push(match[1]);
-    } else if (match[2] !== undefined) {
-      result.push(match[2]);
-    } else {
-      result.push(match[0]);
-    }
-  }
-  return result;
-}
-
-/**
- * Substitutes placeholders in content with provided arguments.
- *
- * Placeholders:
- * - $1, $2, ...: positional args (1-indexed), missing -> empty string
- * - $@ or $ARGUMENTS: all args joined by space
- * - ${N:-default}: arg N if present and non-empty, else default
- * - ${@:N}: slice from N (1-indexed) to end
- * - ${@:N:L}: slice from N with length L
- *
- * @param content - Template content
- * @param args - Argument values
- * @returns Substituted string
- */
-export function substitutePromptArgs(content: string, args: string[]): string {
-  let result = content;
-  result = substitutePositional(result, args);
-  result = result.replace(/\$(?:@|ARGUMENTS)/g, () => args.join(' '));
-  result = substituteWithDefault(result, args);
-  result = substituteSlice(result, args);
-  return result;
-}
-
-/** Replace $1, $2, ... positional placeholders (1-indexed, missing -> empty string). */
-function substitutePositional(content: string, args: string[]): string {
-  return content.replace(/\$([0-9]+)/g, (_match, n) => {
-    const index = parseInt(String(n ?? ''), 10) - 1;
-    return positionalValue(args, index);
-  });
-}
-
-/** Return the arg at index, or empty string if out of range or undefined. */
-function positionalValue(args: string[], index: number): string {
-  const val = args[index];
-  return index >= 0 && index < args.length && val !== undefined ? val : '';
-}
-
-/** Replace ${N:-default} with arg N if present and non-empty, else default. */
-function substituteWithDefault(content: string, args: string[]): string {
-  return content.replace(/\$\{([0-9]+):-(.*?)\}/g, (_match: string, n: string, def: string) => {
-    const index = parseInt(n, 10) - 1;
-    const arg = args[index];
-    return argValueOrDefault(arg, def);
-  });
-}
-
-/** Return arg if present and non-empty, else default. */
-function argValueOrDefault(arg: string | undefined, def: string): string {
-  return arg !== undefined && arg !== '' ? arg : def;
-}
-
-/** Replace ${@:N} and ${@:N:L} with a slice of args joined by space. */
-function substituteSlice(content: string, args: string[]): string {
-  return content.replace(/\$\{@:([0-9]+)(?::([0-9]+))?\}/g, (_match, startStr, lenStr) => {
-    const start = parseInt(String(startStr ?? ''), 10) - 1;
-    if (start < 0) return '';
-    const length = lenStr !== undefined && lenStr !== '' ? parseInt(String(lenStr), 10) : undefined;
-    const slice = length !== undefined ? args.slice(start, start + length) : args.slice(start);
-    return slice.join(' ');
-  });
-}
+// The parser/substituter implementations that used to live here were private
+// copies of prompt-hooks.ts's SANITIZED versions (see the import note above).
+// Removed in the Cycle-91 consolidation; the re-export at the top keeps every
+// consumer and test importing them from this module working unchanged.
