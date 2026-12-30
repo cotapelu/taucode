@@ -71,7 +71,7 @@ function renderPhases(details: TodoDetails, theme: Theme): string[] {
   }
   lines.push("");
   for (const phase of details.phases) {
-    lines.push(theme.fg("accent", `\n${phase.name}`).bold());
+    lines.push(theme.fg("accent", theme.bold(`\n${phase.name}`)));
     for (const task of phase.tasks) {
       const icon = getStatusIcon(task.status);
       const statusColor = getStatusColor(task.status, theme);
@@ -87,7 +87,7 @@ function renderEmptyTodos(theme: Theme): Text {
 }
 
 function renderTodosResultBody(details: TodoDetails, theme: Theme): Text {
-  const lines: string[] = [theme.fg("accent", "📋 TODO List").bold()];
+  const lines: string[] = [theme.fg("accent", theme.bold("📋 TODO List"))];
   lines.push(...renderProgress(details, theme));
   if (details.message) {
     lines.push(`\n${theme.fg("text", details.message)}`);

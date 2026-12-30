@@ -47,7 +47,10 @@ function asMessage(msg: unknown): MessageLike {
  * Register the memory renderer.
  */
 function renderMemoryHeader(theme: Theme): string {
-  return theme.fg("accent", "🧠 Memory").bold();
+  // theme.bold INSIDE fg: Theme#fg returns a primitive ANSI string, so a
+  // trailing .bold() would resolve to the deprecated String.prototype.bold
+  // and wrap the header in literal <b> tags (fixed 2026-12-31, Cycle 88).
+  return theme.fg("accent", theme.bold("🧠 Memory"));
 }
 
 function renderMemoryAction(details: MemoryDetails): string | undefined {

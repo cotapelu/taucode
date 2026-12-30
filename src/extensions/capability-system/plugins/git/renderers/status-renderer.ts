@@ -49,7 +49,7 @@ export function renderResult(result: GitStatusResult, _options: unknown, theme: 
   const { branch, staged = [], unstaged = [], untracked = [] } = result.details ?? {}
 
   const lines = [
-    theme.fg("accent", "📋 Git Status").bold(),
+    theme.fg("accent", theme.bold("📋 Git Status")),
     "",
     renderBranch(branch, theme),
     ...renderCategory("Staged", staged, "success", "success", "✓", theme),

@@ -5,19 +5,17 @@ import { registerMemoryRenderer } from "../extensions/renderers/memory-renderer.
 import { registerTeamOpsRenderer } from "../extensions/renderers/team-ops-renderer.js";
 import { registerTodosRenderer } from "../extensions/renderers/todos-renderer.js";
 
-/** A styled fragment that keeps the plain text for assertions. */
-class FakeStyle {
-  constructor(readonly text: string) {}
-  bold(): string {
-    return this.text;
-  }
-  toString(): string {
-    return this.text;
-  }
-}
-
+/**
+ * Faithful to the real Theme contract (Cycle 88, runtime-probed against the
+ * installed SDK): fg() and bold() return PRIMITIVE ANSI strings — fg's result
+ * is NOT chainable. A trailing `.bold()` on it resolves to the deprecated
+ * String.prototype.bold and wraps the text in literal <b> tags, which pi-tui
+ * does not strip. The invariant test below pins that every registered header
+ * styles via theme.bold INSIDE fg instead.
+ */
 const theme = {
-  fg: (_color: string, text: string) => new FakeStyle(text),
+  fg: (_color: string, text: string) => `\x1b[36m${text}\x1b[39m`,
+  bold: (text: string) => `\x1b[1m${text}\x1b[22m`,
 };
 
 type RenderCallback = (msg: unknown, options: unknown, theme: unknown) => { render(width: number): readonly string[] };
@@ -39,6 +37,36 @@ function captureRenderer(register: (api: ExtensionAPI) => void): RenderCallback 
 function renderText(callback: RenderCallback, msg: unknown): string {
   return callback(msg, {}, theme).render(400).join("\n");
 }
+
+describe("header styling invariant (Cycle 88 — String.prototype.bold guard)", () => {
+  const cases: Array<[string, (api: ExtensionAPI) => void, unknown]> = [
+    ["memory", registerMemoryRenderer, {
+      details: { action: "list", memories: [{ id: 1, text: "m", created: 1_700_000_000_000 }], nextId: 2, resultCount: 1 },
+      content: [],
+    }],
+    ["todos", registerTodosRenderer, {
+      details: { phases: [{ id: "p", name: "P", tasks: [{ id: "t", content: "c", status: "pending" }] }] },
+      content: [],
+    }],
+    ["team-ops", registerTeamOpsRenderer, {
+      details: { action: "get_team_status", teamId: "t", totalAgents: 1, activeAgents: 1, pendingTasks: 0, completedTasks: 0, agents: [] },
+      content: [],
+    }],
+    ["branch-summary", registerBranchSummaryRenderer, {
+      details: { fromId: "", summary: "", details: "ctx" },
+      content: [],
+    }],
+  ];
+
+  it("every registered renderer header styles bold via Theme#bold — never literal <b> tags", () => {
+    for (const [name, register, msg] of cases) {
+      const callback = captureRenderer(register);
+      const text = renderText(callback, msg);
+      expect(text, `${name} header must not contain literal <b> tags`).not.toContain("<b>");
+      expect(text, `${name} header must apply bold via Theme#bold`).toContain("\x1b[1m");
+    }
+  });
+});
 
 describe("message renderers", () => {
   it("registers a renderer only when the API supports it", () => {
@@ -348,7 +376,11 @@ describe("message renderers", () => {
 
     expect(text).toContain("🌿 Branch Summary");
     expect(text).toContain("branch summary text");
-    expect(text).toContain("From entry: entry-1");
+    // The entry id is style-wrapped (theme.fg around the id), so the label and
+    // the id are asserted as separate tokens — contiguity across a style
+    // boundary is a rendering artifact, not the contract.
+    expect(text).toContain("From entry:");
+    expect(text).toContain("entry-1");
     expect(text).toContain("Additional context:");
     expect(text).toContain("\"files\": 3");
   });

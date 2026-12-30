@@ -143,7 +143,9 @@ function makeTheme() {
     out.bold = () => s;
     return out;
   };
-  return { fg } as any;
+  // Theme#bold exists on the real contract (Cycle 88): renderList styles its
+  // header via theme.fg(color, theme.bold(text)) — the mock must provide it.
+  return { fg, bold: (s: string) => `\x1b[1m${s}\x1b[22m` } as any;
 }
 
 // Text.render pads each line to the requested width — trimEnd keeps exact
@@ -382,6 +384,24 @@ describe('renderResult — content-asserted', () => {
       data: { action: 'list', tasks: [], stats: { total: 0, done: 0, pending: 0 } },
     }, undefined, theme);
     expect(rendered(text)).toContain("No tasks yet. Add one with action='add'.");
+  });
+
+  it('styles the list header via Theme#bold — never literal <b> tags (Cycle 88)', () => {
+    // Faithful-to-contract mock: fg/bold return primitive ANSI strings. A
+    // regression to `fg(...).bold()` would hit String.prototype.bold and emit
+    // <b>…</b> — pi-tui does not strip HTML, so the tags would be visible.
+    const faithful = {
+      fg: (_k: string, s: string) => `\x1b[36m${s}\x1b[39m`,
+      bold: (s: string) => `\x1b[1m${s}\x1b[22m`,
+    };
+    const text = renderResult({
+      code: 0, stdout: '', stderr: '',
+      data: { action: 'list', tasks: [], stats: { total: 0, done: 0, pending: 0 } },
+    }, undefined, faithful as never);
+    const out = rendered(text);
+    expect(out).not.toContain('<b>');
+    expect(out).toContain('\x1b[1m');
+    expect(out).toContain('📝 Todo List');
   });
 
   it('renders toggle DONE with the success color arm', () => {

@@ -215,3 +215,21 @@ describe('team-widget', () => {
     });
   });
 });
+
+// Cycle 88: the widget title styled via Theme#bold INSIDE fg — a trailing
+// .bold() on fg's primitive-string result would hit the deprecated
+// String.prototype.bold and emit literal <b> tags (pi-tui does not strip them).
+import { buildHeaderLines } from '../team-widget.js';
+
+describe('buildHeaderLines — bold contract (Cycle 88)', () => {
+  it('styles the title via Theme#bold — never literal <b> tags', () => {
+    const faithful = {
+      fg: (_c: string, s: string) => `\x1b[36m${s}\x1b[39m`,
+      bold: (s: string) => `\x1b[1m${s}\x1b[22m`,
+    };
+    const [header] = buildHeaderLines(faithful as never);
+    expect(header).not.toContain('<b>');
+    expect(header).toContain('\x1b[1m');
+    expect(header).toContain('👥 Team');
+  });
+});

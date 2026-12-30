@@ -25,6 +25,7 @@ describe('team-widget coverage', () => {
       setWidget: vi.fn(),
       theme: {
         fg: vi.fn((_color, text) => text),
+        bold: vi.fn((text: string) => text),
       },
     };
     mockCtx.ui = mockUi;
@@ -36,8 +37,10 @@ describe('team-widget coverage', () => {
 
   describe('buildHeaderLines', () => {
     it('returns header containing team icon and blank line', () => {
-      const lines = teamWidget.buildHeaderLines({ fg: (c, t) => t } as any);
-      // .bold() adds <b> tags, so just check contains 'Team'
+      const lines = teamWidget.buildHeaderLines({ fg: (c, t) => t, bold: (t: string) => t } as any);
+      // Cycle 88: the header styles via theme.bold INSIDE fg — the deprecated
+      // String.prototype.bold <b> tags are gone; the full contract is pinned
+      // faithfully in team-widget.test.ts (no <b> + ANSI bold present).
       expect(lines[0]).toContain('Team');
       expect(lines[1]).toBe('');
     });

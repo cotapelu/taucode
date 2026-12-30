@@ -60,7 +60,7 @@ export function ensureState(ctx: ExtensionContext): TeamWidgetSessionState {
 
 /** The widget's own title line. */
 export function buildHeaderLines(theme: ExtensionUIContext["theme"]): string[] {
-  return [theme.fg("accent", "👥 Team").bold(), ""];
+  return [theme.fg("accent", theme.bold("👥 Team")), ""];
 }
 
 /**

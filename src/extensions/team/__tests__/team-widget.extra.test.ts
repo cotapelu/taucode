@@ -26,6 +26,7 @@ describe('team-widget extra coverage', () => {
       setWidget: vi.fn(),
       theme: {
         fg: vi.fn((_color, text) => text),
+        bold: vi.fn((text: string) => text),
       },
     };
     mockCtx.ui = mockUi;

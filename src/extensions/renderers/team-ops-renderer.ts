@@ -55,11 +55,11 @@ function agentIcon(status: string): string {
 function renderTeamStatus(details: TeamStatusDetails, theme: Theme): string[] {
   const lines: string[] = [];
   if (details.error) {
-    lines.push(theme.fg("accent", "👥 Team Ops").bold());
+    lines.push(theme.fg("accent", theme.bold("👥 Team Ops")));
     lines.push(`❌ ${details.error}`);
     return lines;
   }
-  lines.push(theme.fg("accent", "👥 Team Ops").bold());
+  lines.push(theme.fg("accent", theme.bold("👥 Team Ops")));
   lines.push(`Team: ${details.teamId}`);
   lines.push(`Agents: ${details.activeAgents}/${details.totalAgents} active`);
   lines.push(`Tasks: ${details.pendingTasks} pending, ${details.completedTasks} completed`);

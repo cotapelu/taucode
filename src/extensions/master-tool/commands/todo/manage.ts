@@ -352,7 +352,10 @@ function renderAdd(theme: Theme, data: { item: RenderTask }): Text {
 
 function renderList(theme: Theme, data: RenderListData): Text {
   const lines: string[] = [];
-  lines.push(theme.fg('accent', '📝 Todo List').bold());
+  // theme.bold INSIDE fg — a trailing .bold() on fg's primitive string result
+  // would hit the deprecated String.prototype.bold and emit literal <b> tags
+  // (fixed 2026-12-31, Cycle 88; the renderResult tests pin the contract).
+  lines.push(theme.fg('accent', theme.bold('📝 Todo List')));
   lines.push('');
   lines.push('Total: ' + theme.fg('accent', data.stats.total.toString()) + ' | ' + theme.fg('success', data.stats.done + ' done') + ' | ' + theme.fg('text', data.stats.pending + ' pending'));
   if (data.tasks.length > 0) {

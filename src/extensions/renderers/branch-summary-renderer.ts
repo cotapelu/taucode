@@ -45,7 +45,7 @@ function pushDetails(lines: string[], details: BranchSummaryDetails, theme: Them
 function renderBranchSummary(details: BranchSummaryDetails, theme: Theme): Text {
   const lines: string[] = [];
 
-  lines.push(theme.fg("accent", "🌿 Branch Summary").bold());
+  lines.push(theme.fg("accent", theme.bold("🌿 Branch Summary")));
   pushSummary(lines, details, theme);
   pushFromId(lines, details, theme);
   pushDetails(lines, details, theme);

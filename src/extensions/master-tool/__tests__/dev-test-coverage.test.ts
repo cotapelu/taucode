@@ -120,7 +120,13 @@ describe('DevTest parseTestOutput', () => {
 });
 
 describe('DevTest RenderResult Coverage', () => {
-  const fakeTheme = { fg: (n: string, s: string) => s } as any;
+  // Faithful to the real Theme contract (Cycle 88): fg/bold return primitive
+  // ANSI strings — a trailing .bold() on fg's result would hit the deprecated
+  // String.prototype.bold and emit literal <b> tags.
+  const fakeTheme = {
+    fg: (n: string, s: string) => `\x1b[36m${s}\x1b[39m`,
+    bold: (s: string) => `\x1b[1m${s}\x1b[22m`,
+  } as any;
   const options = {} as any;
 
   it('renders error when code != 0', () => {

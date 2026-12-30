@@ -164,7 +164,7 @@ function extractDuration(stdout: string): number {
 }
 function buildTestResultLines(data: TestResult, theme: Theme): string[] {
   const lines: string[] = [];
-  lines.push(theme.fg("accent", "🧪 Test Results").bold());
+  lines.push(theme.fg("accent", theme.bold("🧪 Test Results")));
   lines.push("");
   lines.push(...formatTestCounts(data, theme));
   if (data.duration > 0) {
