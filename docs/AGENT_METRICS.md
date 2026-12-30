@@ -1759,3 +1759,29 @@ plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41)
 
 ### Queue (next, by uncovered branches)
 todo/manage.ts (42) · analyze-parsing.ts (41) · chains-decision.ts (32)
+
+---
+
+## [2026-12-30 16:45] Cycle 81 — Coverage queue item #6: todo/manage.ts (36.4% → 98.5%) + 1 REAL BUG + 1 finding
+- **Type**: Violation Fix (REAL BUG) + Test improvement (T)
+- **Priority**: P2 (42 uncovered branches) → bug fix P2 (user-visible output corruption)
+- **Duration**: ~50 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +25 tests (4777 → **4804**, 332 files, 0 fail)
+- **Coverage Delta**: Branches 96.92% → **97.26%**; statements 93.28%, functions 89.58% (coverage-gate EXIT=0)
+
+### REAL BUG (runtime-probed, fixed, regression-pinned)
+`handleList` build task lines + empty hint với `'\\n'` (escaped backslash) trong khi header dùng newline thật → stdout hiện literal `\n` giữa các task (`"⏳ [1] hello\\n⏳ [2] world\\n"` — probe JSON.stringify trước khi sửa). Fixed `'\\n'` → `'\n'`; test pin newline thật + absence of literal `\n`.
+
+### FINDING (đề nghị, CHƯA fix — docs/TODO.md)
+`theme.fg(...).bold()` ở 8 renderer files: `fg()` trả primitive string, `.bold()` = `String.prototype.bold()` deprecated (lib.es5) → runtime chèn `<b></b>` HTML; type-check pass nên không gate nào bắt. Command renderResult hook không có production call site, nhưng tool renderers (todos/memory/...) CÓ → cần verify TUI thật trước khi sửa hàng loạt. Không mở rộng scope trong cycle này (§5.7.3).
+
+### Work
+- 25 tests mới: TodoState.load (valid/bare/corrupt/missing + createdAt stamping), save (clean early-return + atomic write), execute error paths (signal/unknown/validation/not_found/catch Error+non-Error/empty list/icons), renderResult content-asserted qua Text.render (pattern info.test.ts chỉ toBeDefined = Test Theater — thay bằng assert nội dung thật), theme mock String-object (fg results phải concatenate + chain + sống sót khi pass thẳng vào new Text()).
+- Remaining 1 arm: [NOT TESTABLE] handleToggle `!taskAfter` re-check (toggle() chỉ trả true sau khi mutate task tồn tại).
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4804/4804** (332 files) EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped 41/41
+
+### Queue (next, by uncovered branches)
+analyze-parsing.ts (41) · chains-decision.ts (32) · dependency-tree-graph.ts (19)

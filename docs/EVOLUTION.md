@@ -1514,3 +1514,13 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Coverage trajectory**: branches 96.66% → **96.92%**; plugin-loader.ts 57.3% → **90.9%** (56 tests, REAL tmpdir fixtures; 10 remaining arms NOT TESTABLE with in-file evidence: 2 unreachable String(err) arms + 8 fs.watch-listener arms).
 - **Tests**: 4721 → **4777** (332 files, 0 fail). All gates EXIT=0.
 - **Queue (next, by uncovered branches)**: todo/manage.ts (42) · analyze-parsing.ts (41) · chains-decision.ts (32).
+
+---
+
+## Cycle 81 Update (2026-12-30) — Sixth coverage file burned: todo/manage.ts + real stdout bug
+
+- **Real bug fixed** (runtime-probed): todo list stdout emitted literal `\n` between task lines (escaped-backslash `\\n` in source); regression-pinned.
+- **Coverage trajectory**: branches 96.92% → **97.26%**; todo/manage.ts 36.4% → **98.5%** (25 tests, content-asserted renderer; 1 arm NOT TESTABLE documented).
+- **New finding tracked (not fixed — needs TUI verification + product call)**: `theme.fg(...).bold()` = deprecated String.prototype.bold → `<b>` HTML tags; 8 files; details in docs/TODO.md.
+- **Tests**: 4777 → **4804** (332 files, 0 fail). All gates EXIT=0.
+- **Queue (next, by uncovered branches)**: analyze-parsing.ts (41) · chains-decision.ts (32) · dependency-tree-graph.ts (19).

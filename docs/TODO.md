@@ -74,3 +74,21 @@
 - `--fix` chỉ tự động sửa được 2 lỗi (import unused, formatting nhỏ). Còn lại đã sửa tay trong Cycle 55-56.
 - `npm run check` EXIT=0 · `npm run lint` EXIT=0 · `npm run quality-budget` EXIT=0 (0 violations >25 lines / complexity >10).
 - File này không cần thiết nữa vì mục tiêu đã đạt; có thể lưu giữ làm lịch sử hoặc chuyển sang tracking coverage gap (branches 82.78%, funcs 87.47% đang trên gate 80% nhưng dưới aspiration ~90%).
+---
+
+## Finding (Cycle 81, 2026-12-30): `theme.fg(...).bold()` dùng deprecated String.prototype.bold
+
+**Phát hiện khi**: viết test renderResult cho `todo/manage.ts` (fail `this.text.trim is not a function` với mock object → probe theme thật).
+
+**Bằng chứng (đã verify, không suy đoán)**:
+- `Theme.fg(color, text): string` trả về **primitive string** (ANSI concat — `theme.js:202-207`); `bold(text)` là method RIÊNG của theme.
+- `theme.fg('accent', x).bold()` type-check NHỜ `String.prototype.bold()` deprecated trong **lib.es5** — runtime trả về `<b>x</b>` (HTML tags), pi-tui KHÔNG strip HTML.
+- Pattern tồn tại ở **8 file** (pre-existing, không phải regression của cycle này): `renderers/{branch-summary,memory,team-ops,todos}-renderer.ts`, `plugins/git/renderers/status-renderer.ts`, `master-tool/commands/todo/manage.ts` (+ các chỗ khác grep được).
+- Impact hạn chế một phần: command-module `renderResult` hook **không có production call site** (command-executor chỉ dùng StateClass/getPersistencePath); NHƯNG tool renderers (todos/memory/team-ops/...) ĐƯỢC consume (`todos-tool.ts:455` v.v.) → nếu host theme là Theme class thật, header TUI có thể hiển thị `<b>` tags.
+
+**Đề xuất (CHƯA fix — cần quyết định sản phẩm + verify TUI thật, §2 Surgical)**:
+1. Verify trong TUI thật: header todos/memory renderer có hiện `<b>` không (có thể có lớp strip nào đó chưa grep ra).
+2. Nếu xác nhận bug: đổi `theme.fg(c, x).bold()` → `theme.bold(theme.fg(c, x))` (API đúng của Theme) ở cả 8 file, mỗi file có test pin.
+3. Nếu KHÔNG phải bug (có strip layer): ghi chú thích tại 1 chỗ + link finding này để người sau không re-derive.
+
+**Lý do không fix trong Cycle 81**: pattern pre-existing xuyên suốt 8 file; sửa = thay đổi output TUI (blast radius cần verify trực quan); task của cycle là coverage `todo/manage.ts` — mở rộng scope sẽ vi phạm §5.7.3.
