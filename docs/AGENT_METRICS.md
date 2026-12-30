@@ -1888,3 +1888,40 @@ call-graph-build.ts (13) · ast_query.ts (10) · analyze-ast-handlers.ts (— re
 
 ### Queue
 ast_query.ts (10) — mục cuối trong queue coverage. Sau đó: proactive analysis (10 bước §19) hoặc mutation testing (gate 5b, target ≥70% killed).
+
+---
+
+## [2026-12-31 03:20] Cycle 86 — Coverage queue item #11 (FINAL): ast_query.ts (50% → 100%) — QUEUE COMPLETE
+- **Type**: Test improvement (T)
+- **Priority**: P2 (queue số cũ ghi 10 arms; re-measure theo Cycle-35 lesson: file hiện 42 dòng sau God-Object split cũ, chỉ còn **2 arms**)
+- **Duration**: ~20 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +5 tests (4927 → **4932**, 337 files, 0 fail)
+- **Coverage Delta**: Branches 97.60% → **97.68%**; statements 93.73%, functions 89.84% (coverage-gate EXIT=0)
+
+### Work
+- ast-query.test.ts +5 tests: happy path (matches + summary), `ctx.cwd ?? process.cwd()` fallback (spy-proved), targetMissing arm (worker được chứng minh KHÔNG gọi với file thiếu), parseFailed arm, default export.
+- ast_query.ts: **100% branch, 0 uncovered**.
+
+### COVERAGE QUEUE — TOTAL (11/11 files burned, Cycles 76→86)
+| File | Before | After |
+|---|---|---|
+| ast-query-match.ts | 55.2% | 99.4% |
+| dependency-tree-core.ts | 44.8% | 96.9% |
+| session-tool/manager.ts | 49.0% | 93.5% (+2 real bugs) |
+| multi-agent-runtime.ts | 35.1% | 93.5% (+TDZ limitation pin) |
+| plugin-loader.ts | 57.3% | 90.9% |
+| todo/manage.ts | 36.4% | 98.5% (+1 real bug: literal \n) |
+| analyze-parsing.ts | 69.2% | 77.8% (+1 real bug: keyword export names; 38 arms defensive) |
+| chains-decision.ts | 84.8% | 94.8% |
+| dependency-tree-graph.ts | 58.7% | 93.5% |
+| call-graph-build.ts | 50.0% | **100%** |
+| ast_query.ts | 50.0% | **100%** |
+
+**Aggregate trajectory (phiên 75→86)**: tests 4566 → 4932 (+366) · branches 94.61% → 97.68% · audit 3→0 vulns · 5 real bugs fixed · 1 TDZ limitation pinned · 1 `.bold()` finding tracked · 2 parser boundaries pinned.
+
+### Next phase (per EVOLUTION)
+Coverage queue EMPTY. Options theo §19 proactive: (a) mutation testing run (gate 5b wired, target ≥70% killed — đo thực tế trước, CI cost đã measure 244s ở Cycle 41), (b) per-file coverage tiếp tục với các file 50-70% còn lại (danh sách cần re-measure), (c) security/performance proactive steps.
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4932/4932** (337 files) EXIT=0 · `npm run coverage-gate` EXIT=0

@@ -1559,3 +1559,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Coverage trajectory**: branches 97.51% → **97.60%**; call-graph-build.ts 50% → **100%** (18 tests; first file in the burn queue to reach 100% branch).
 - **Tests**: 4909 → **4927** (336 files, 0 fail). All gates EXIT=0.
 - **Queue**: ast_query.ts (10) — mục cuối. Sau queue → proactive analysis hoặc mutation testing (gate 5b đã wire, target ≥70% killed).
+
+---
+
+## Cycle 86 Update (2026-12-31) — COVERAGE QUEUE COMPLETE (11/11 files, Cycles 76→86)
+
+- **Milestone**: ast_query.ts 50% → **100%** (file thứ 2 đạt 100 cùng call-graph-build). Queue burn hoàn tất: 11 files, aggregate branch **94.61% → 97.68%**, tests **4566 → 4932**, 5 real bugs production, 346+ tests mới chỉ riêng từ queue này.
+- **Pattern đã thành hình** (11 lần lặp): re-measure queue trước khi làm (Cycle-35 lesson) → pre-analysis export/branch map → mock seams tối thiểu (FS thật khi FS là core behaviour) → red-probe trước khi kết luận bug → [NOT TESTABLE] với cơ chế chứng minh cho arm bất khả thi → full gates + docs. Pattern này là playbook cho các đợt coverage sau.
+- **Phase tiếp theo**: coverage queue EMPTY → (§19 proactive) ưu tiên (a) **mutation testing run** đo tỷ lệ killed thực tế (gate 5b đã wire; target ≥70%), (b) re-measure per-file cho đợt burn tiếp (các file 50-70% còn lại), (c) security hardening / performance hunt steps.
+- **Tests**: 4927 → **4932** (337 files, 0 fail). All gates EXIT=0.
