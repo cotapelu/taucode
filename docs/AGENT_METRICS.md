@@ -2111,3 +2111,18 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - Not wired into CI; excludes 322/387 files (83%); filter not shape-aware (245 false-positive-ish blocks).
 - Plan (needs user approval for CI change): shape-aware filter → shrink exclusions in 3 measured tranches → wire as ratchet in ci.yml.
 - Profile rule added: verify a gate's EFFECTIVE scope; a gate that excludes everything manufactures confidence (2nd occurrence after Cycle-76 stale coverage artifact).
+
+---
+
+## [2026-12-31 09:40] Cycle 92c — Orphaned checks: race gate fixed+sabotage-proven, chaos/smoke green, npm scripts wired
+- **Type**: Quality gate repair (broken gate = defect; §15 race detector mandate)
+- **Duration**: ~40 minutes (measured)
+- **Status**: ✅ Completed — gates unchanged (4970/4970, branch 97.68%)
+- **Test Delta**: 0 production tests (check-script fix only; suite untouched)
+
+### Results (all measured)
+- worker-race-check: BROKEN (ordering bug → guaranteed fail) → FIXED → 20/20 exited, 0 rejections, 2058ms (was 12034ms) → SABOTAGE-PROVEN (terminate() skipped → exit 1; revert → exit 0).
+- chaos-check: 8/8 PASS (was only orphaned).
+- cli-smoke: integration 10/10 · contract 17/17 · performance 6/6 PASS (build EXIT=0 first).
+- package.json: +5 npm scripts (additive; CI wiring = user decision with evidence attached).
+- 3rd decorative/broken-gate occurrence logged to profile (after C76 stale artifact, C92b 83%-excluded dup gate).

@@ -49,15 +49,13 @@ interface RaceOutcome {
  */
 function waitForWorkerExit(worker: Worker): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
-    worker.once('exit', () => resolve(true));
-    setTimeout(() => resolve(false), EXIT_TIMEOUT_MS);
-  });
-}
-
-function terminateFromMessage(worker: Worker): Promise<void> {
-  return new Promise<void>((resolve) => {
-    worker.once('message', () => resolve(void shutdownWorker(worker)));
-    setTimeout(() => resolve(), MESSAGE_TIMEOUT_MS);
+    // Cycle-92c fix: the fallback timer kept the parent event loop alive for
+    // the full timeout even after a clean exit; clear it on exit.
+    const timer = setTimeout(() => resolve(false), EXIT_TIMEOUT_MS);
+    worker.once('exit', () => {
+      clearTimeout(timer);
+      resolve(true);
+    });
   });
 }
 
@@ -69,8 +67,26 @@ function terminateFromTimer(worker: Worker): Promise<void> {
 
 async function raceOneWorker(): Promise<RaceOutcome> {
   const worker = new Worker(WORKER_SOURCE, { eval: true });
-  const exited = await waitForWorkerExit(worker);
-  await Promise.all([terminateFromMessage(worker), terminateFromTimer(worker), shutdownWorker(worker)]);
+  // Cycle-92c fix — ordering: the OLD code awaited the exit wait BEFORE the
+  // terminations. The worker stays alive (setInterval), so the 10s exit timeout
+  // always fired first and `exited` was always recorded false — the gate could
+  // NEVER pass regardless of product behavior (it was orphaned from CI, so the
+  // guaranteed failure went unnoticed). The exit wait must run CONCURRENTLY
+  // with the termination race, and the ready-message listener must be attached
+  // before the worker's first postMessage can be delivered, or the
+  // message-handler termination path silently never fires.
+  const exitWait = waitForWorkerExit(worker);
+  // Race 1 — terminate from INSIDE the message handler, the exact production
+  // pattern (on('message') handlers call shutdownWorker). The worker posts
+  // 'ready' once at startup; attaching here (before delivery) guarantees the
+  // path fires. Timeout fallback so a worker that never posts cannot hang the
+  // gate — the timer race and the direct call still terminate it.
+  const fromMessage = new Promise<void>((resolve) => {
+    worker.once('message', () => resolve(void shutdownWorker(worker)));
+    setTimeout(resolve, MESSAGE_TIMEOUT_MS);
+  });
+  await Promise.all([fromMessage, terminateFromTimer(worker), shutdownWorker(worker)]);
+  const exited = await exitWait;
   return { exited, rejections: 0 };
 }
 

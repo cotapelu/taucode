@@ -42,7 +42,12 @@
     "pii-scan": "tsx scripts/pii-scan.ts",
     "quality-functions": "tsx scripts/find-long-functions.mjs",
     "release": "npm run build && npm pack && VERSION=$(node -p \"require('./package.json').version\") && FILE=taucode-$VERSION.tgz && cp $FILE taucode.tgz && (gh release create v$VERSION taucode.tgz --title \"Release v$VERSION\" --notes \"Release v$VERSION\" 2>/dev/null || gh release upload v$VERSION taucode.tgz --clobber) && echo \"Release ready: https://github.com/cotapelu/taucode/releases/latest/download/taucode.tgz\"",
-    "prepare": "husky"
+    "prepare": "husky",
+    "worker-race-check": "tsx scripts/worker-race-check.ts",
+    "chaos-check": "tsx scripts/chaos-check.ts",
+    "cli-smoke-integration": "tsx scripts/cli-smoke.ts --suite=integration",
+    "cli-smoke-contract": "tsx scripts/cli-smoke.ts --suite=contract",
+    "cli-smoke-performance": "tsx scripts/cli-smoke.ts --suite=performance"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "^1.12.0",

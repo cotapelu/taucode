@@ -1633,3 +1633,16 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Gate findings (report-only — CI scope changes need user decision)**: (1) duplication detector NOT wired into CI (capability exists, runs only via master quality command); (2) DUPLICATION_EXCLUDED_PATHS covers 322/387 files (83%) — the gate is mostly decorative; (3) boilerplate filter not shape-aware (passes import/config/SHARED_ constant windows).
 - **Proposed plan (when user approves)**: (a) make the filter shape-aware (skip windows whose real-code lines are all constant references/config), (b) shrink exclusions in 3 tranches measuring exposed debt each time, (c) wire `computeDuplicationScore` into ci.yml as a ratchet (baseline = current count, fail on increase) ONLY after (a)+(b) make the number meaningful.
 - **No code changes this cycle.** Gates unchanged: 4970/4970, branch 97.68%.
+
+---
+
+## Cycle 92c Update (2026-12-31) — Orphaned checks: race gate FIXED + sabotage-proven; chaos/smoke green; npm scripts wired
+
+- **Discovery**: 4 check scripts referenced by NOTHING (orphaned): worker-race-check, chaos-check, cli-smoke (×3 suites).
+- **worker-race-check was BROKEN**: raceOneWorker awaited the 10s exit-wait BEFORE issuing terminations; the worker stays alive (setInterval) → `exited` always false → guaranteed failure regardless of product behavior. Orphaned from CI → unnoticed. Fixed: exit-wait runs CONCURRENTLY with the triple termination race; the message-handler termination now attaches before the worker's first postMessage (the old code consumed 'ready' in a separate waiter, so the production on('message')→shutdownWorker path never fired); exit-fallback timer cleared on exit (run 12034ms → 2058ms).
+- **Sabotage-proven**: terminate() skipped → gate FAILS (exit 1, "20/20 did not exit"); reverted → PASSES (exit 0). The gate is now real, not decorative.
+- **chaos-check**: 8/8 faults contained — green, was only orphaned.
+- **cli-smoke**: integration 10/10, contract 17/17, performance 6/6 — green (needs `--suite=` form + built artifact; build verified EXIT=0).
+- **Wired (additive)**: package.json now exposes worker-race-check, chaos-check, cli-smoke-integration/contract/performance. **CI wiring (ci.yml) remains a user decision** — recommendation: add worker-race-check + chaos-check + cli-smoke suites to the CI job (all measured green; race gate sabotage-proven; §15 mandates a race detector in CI).
+- **Pattern logged (3rd decorative/broken-gate occurrence)**: C76 stale coverage artifact · C92b dup gate 83%-excluded+unwired · C92c race gate guaranteed-fail+orphaned. Profile rule extended: inventory scripts/ vs runners; run every orphan once; sabotage-prove any gate you trust.
+- **Verify**: worker-race EXIT=0 (20/20, 0 rejections, 2058ms) · sabotage EXIT=1 · revert EXIT=0 · chaos EXIT=0 · smoke 3/3 EXIT=0 · build EXIT=0. Full suite unchanged (no src change except the reverted sabotage): 4970/4970.
