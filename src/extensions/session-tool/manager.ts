@@ -93,6 +93,13 @@ export class MultiSessionManager {
   }
 
   private async deactivateIfNeeded(_meta: SessionMetadata, targetId: string, _disposeRuntime: boolean): Promise<void> {
+    // The root session has no parent to switch to. Reaching here with the root
+    // as target implies disposeRuntime=true (the guard above rejects everything
+    // else), and the runtime + registry are torn down right after — so there is
+    // nothing to deactivate. Switching to "parent" would mean switching to the
+    // very session being disposed, which throws 'Already active' (fixed
+    // 2026-12-30; regression-pinned in manager-delegation.test.ts).
+    if (targetId === this.rootSessionId) return;
     const active = this.registry.getActive();
     if (active && active.id === targetId) await this.switchToParent();
   }
@@ -263,10 +270,25 @@ export class MultiSessionManager {
       const ctx = this.runtime.session.createReplacedSessionContext();
       return await ctx.navigateTree(_targetId, _options);
     } catch {
-      const entry = this._getSessionManagerEntry(_targetId);
-      if (entry) await this.switchTo(entry.sessionFile);
+      await this.fallbackSwitchToEntry(_targetId);
       return { cancelled: false };
     }
+  }
+
+  /**
+   * Fallback when replaced-context navigation fails: switch directly to the
+   * target session when it is known. The registry keys sessions by their
+   * generated ID, never by file path — the old code passed `entry.sessionFile`
+   * to `switchTo()` and every known-target fallback rejected with
+   * "Session not found: <path>" (fixed 2026-12-30, regression-pinned).
+   * Already-active targets are success, not an error.
+   */
+  private async fallbackSwitchToEntry(targetId: string): Promise<void> {
+    const entry = this._getSessionManagerEntry(targetId);
+    if (!entry) return;
+    const meta = this.registry.findByFilePath(entry.sessionFile);
+    if (!meta || this.registry.getActive()?.id === meta.id) return;
+    await this.switchTo(meta.id);
   }
   async switchSessionExtended(_sessionPath: string, _options: { cwdOverride?: string; withSession?: boolean; projectTrustContextFactory?: boolean } = {}): Promise<{ cancelled: boolean }> {
     const switchOpts: { cwdOverride?: string; withSession?: (_ctx: unknown) => Promise<void> } = {};
