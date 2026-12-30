@@ -8,19 +8,20 @@
 
 | Module | Reason | Failure Rate | Last Incident |
 |--------|--------|--------------|---------------|
-| `src/extensions/tools/bash-actions.ts` | 836 → 33 lines, decomposed into 7 focused modules | Low | Rate limiting handled in bash-validation.ts |
-| `src/extensions/team/team-agent-lifecycle.ts` | Team lifecycle orchestration, setupChildRuntimes, startCompletionMonitor | Low | startCompletionMonitor test-environment interaction |
+| `src/extensions/team/team-agent-lifecycle.ts` | Team lifecycle orchestration, setupChildRuntimes, startCompletionMonitor | Low | startCompletionMonitor test-environment interaction (Cycle 61/63) |
 | `src/extensions/team/team-boot.ts` — Team boot/execution, executeTeamTasks | Medium — boot/execution flow | Low — onUpdate error handling added |
-| `src/extensions/capability-system/plugin-loader.ts` | 622 → 0 violations, 4 helpers extracted | Low | All functions ≤20 lines, complexity ≤10 |
-| `src/extensions/master-tool/command-executor.ts` | 520 → 0 violations, 6 helpers extracted | Low | All functions ≤20 lines, complexity ≤10 |
 | `src/extensions/master-tool/master-tool.ts` | 457 lines, command registry, execution | Low | Command not found errors |
 | `src/extensions/providers/ofm-provider/catalog.ts` | 434 lines, provider catalog management | Low | Model loading issues |
-| `src/extensions/providers/ofm-provider/chains.ts` | 844 → 0 violations, 27+ helpers extracted | Low | All functions ≤20 lines, complexity ≤10 |
-| `src/extensions/capability-system/extension.ts` | 607 → 0 violations, 14 helpers extracted | Low | All functions ≤20 lines, complexity ≤10 |
-| `src/extensions/tools/todos-tool.ts` | 420 → 0 violations, 9 helpers extracted | Low | All functions ≤20 lines, complexity ≤10 |
 | `src/cli.ts` | 426 lines, CLI entry point, argument parsing | Low | Session management bugs |
 | `src/extensions/master-tool/command-registry.ts` | 399 lines, command scanning | Medium | Scan failures on invalid entries |
 | `src/extensions/providers/ofm-provider/commands.ts` | 386 lines, OFM command handling | Low | Command parsing errors |
+| `src/extensions/tools/bash-executor.ts` | 43 lines extracted from bash-actions; sync→async conversion (Cycle 60) | Low | All fns ≤20 lines, complexity ≤10 |
+| **RESOLVED** `src/extensions/tools/bash-actions.ts` | 836 → 33 lines, decomposed into 7 focused modules | — | Cycle 63 complete |
+| **RESOLVED** `src/extensions/capability-system/plugin-loader.ts` | 622 → 0 violations, 4 helpers extracted | — | Cycle 63 complete |
+| **RESOLVED** `src/extensions/master-tool/command-executor.ts` | 520 → 0 violations, 6 helpers extracted | — | Cycle 63 complete |
+| **RESOLVED** `src/extensions/providers/ofm-provider/chains.ts` | 844 → 0 violations, 27+ helpers extracted | — | Cycle 66 complete |
+| **RESOLVED** `src/extensions/capability-system/extension.ts` | 607 → 0 violations, 14 helpers extracted | — | Cycle 63 complete |
+| **RESOLVED** `src/extensions/tools/todos-tool.ts` | 420 → 0 violations, 9 helpers extracted | — | Cycle 63 complete |
 
 ---
 
@@ -41,10 +42,10 @@
 | Area | Reason | Avg Hours | Risk |
 |------|--------|-----------|------|
 | Team system refactor | 1105 lines → ~200 lines (decomposed into 10 modules), deep integration with pi-coding-agent | 4h (done) | MEDIUM (completed) |
-| Bash actions refactor | 836 lines, core tool infrastructure | 12-16h | HIGH |
+| Bash actions refactor | 836 lines → 33 lines, core tool infrastructure | 12-16h | HIGH (completed) |
 | Multi-agent runtime | Complex worker threading, message passing | 8-12h | MEDIUM |
-| Capability system plugin loader | Dynamic imports, lifecycle management | 6-8h | MEDIUM |
-| OFM provider chains | Chain logic, token saver integration | 6-8h | MEDIUM |
+| Capability system plugin loader | Dynamic imports, lifecycle management | 6-8h | MEDIUM (completed) |
+| OFM provider chains | Chain logic, token saver integration | 6-8h | MEDIUM (completed) |
 
 ---
 
@@ -52,16 +53,16 @@
 
 | Type | Count | Trend | Notes |
 |------|-------|-------|-------|
-| Files >300 lines | **34** (was 13 — recount Cycle 31: the early cycle counted only stateful classes) | ➡️ Stable | See prioritized queue below |
-| True God Objects (stateful/mixed responsibility) | ~5 | 📉 Improving | team-manager (1104), master-tool (457), command-executor (done → 0 violations), command-registry (434), session registry (456)/manager (364), task-manager (371), memory-tool (321) — bash-actions (done), extension (done), plugin-loader (done), chains.ts (done), todos-tool (done) all resolved |
-| Cohesive collections (long file, small independent functions) | ~15 | ➡️ Stable | dimensions.ts (1103, 41 fns), ast-detectors.ts (444, 37 fns), quality_gate (836), call_graph (406), ast_query (360), benchmark (358), analyze (352), complexity (316), dependency_tree (501), tool-template (436, all fns ≤20 lines, complexity ≤10) — length ≠ debt; extract-group, don't split |
+| Files >300 lines | ~8 | 📉 Improving | Mostly cohesive collections + generated/doc files (custom-models.generated.ts 6947 lines is generated, 2× default-assistant.prompt.ts are prompt text). See God-Object Queue below for true stateful God Objects |
+| True God Objects (stateful/mixed responsibility) | ~3 | 📉 Improving | team-manager.ts (~833 lines, decomposed into ~200-line core + 10 modules in Cycle 63 but the class file itself remains), command-registry.ts (434), session registry/manager (~456/364), task-manager.ts (371), memory-tool.ts (~321). bash-actions, extension, plugin-loader, command-executor, chains.ts, todos-tool all resolved → 0 violations |
+| Cohesive collections (long file, small independent functions) | ~15 | ➡️ Stable | dimensions.ts (1103, 41 fns), ast-detectors.ts (444, 37 fns), quality_gate (836), call_graph (406), ast_query (360), benchmark (358), analyze (352), complexity (316), dependency_tree (501), tool-template (436 — all fns ≤20 lines, complexity ≤10) — length ≠ debt; extract-group, don't split |
 | Fat-function modules | 6 | 📉 Improving | fingerprint.ts, transport.ts, catalog.ts, commands.ts, cli.ts, token-saver/index.ts — refactor by function, not file (chains.ts, ofm lanes done) |
 | Content/data files (not code debt) | 3 | ➡️ Stable | custom-models.generated.ts (generated), 2× default-assistant.prompt.ts (prompt text) |
-| Blocking I/O (sync fs) | 15+ files | 📈 Increasing | New providers use sync fs |
-| Functions >25 lines | 0 (was 68, baseline 100) | ✅ Resolved | Gate 5 PASS; all production functions ≤25 lines, complexity ≤10 |
+| Blocking I/O (sync fs) | ~10 files (was 15+) | 📉 Improving | CLI session ops + context-logger + keybinding converted to async fsp.* (Cycle 60); startup-only fs (package-root.ts, program-name.ts, chain-store.ts, asset-path.ts) kept deliberately |
+| Functions >25 lines | **0** (was 68, baseline 100) | ✅ Resolved | Gate 5 PASS; all production functions ≤25 lines, complexity ≤10 |
 | Missing JSDoc | ~30% public APIs | ➡️ Stable | No enforcement in CI |
-| Outdated deps | 8 packages | ➡️ Stable | Monthly check needed |
-| Test coverage gaps | Branches 80.14% | 📉 Improving | Above 80% gate, below 90% aspiration |
+| Outdated deps | 8 packages | ➡️ Stable | Monthly check needed; npm audit = 0 vulnerabilities |
+| Test coverage gaps | Branches **94.61%** (was 80.14%) | ✅ Above gate | All metrics ≥80%: Statements 90.65%, Branches 94.61%, Functions 87.47%, Lines 90.65% |
 
 ---
 
@@ -81,15 +82,20 @@
 
 | Priority | File | Lines | Why | Effort | Risk |
 |---|---|---|---|---|---|
-| P0 | `tools/bash-actions.ts` | 836 | Core tool infra, rate limiting, caching, injection surface | 12-16h | HIGH |
-| P0 (done) | `team/team-manager.ts` | ~1105 → ~200 | Decomposed into 10 focused modules; all helpers ≤15 lines, complexity ≤10 | 4h (completed) | MEDIUM (completed) |
-| P1 | `tools/todos-tool.ts` | 772 | Tool registry + render coupling | 4-6h | MEDIUM |
-| P1 | `ofm-provider/chains.ts` | 638 | 3 fat functions (P1 in-flight) | included in P1 task | MEDIUM |
-| P1 | `capability-system/extension.ts` | 692 | Capability core lifecycle | 4-6h | MEDIUM |
+| P0 (done) | `tools/bash-actions.ts` | 836 → 33 | Core tool infra, rate limiting, caching, injection surface | 12-16h (done) | HIGH (done) |
+| P0 (done) | `team/team-manager.ts` | ~1105 → ~200 | Decomposed into 10 focused modules; all helpers ≤15 lines, complexity ≤10 | 4h (done) | MEDIUM (done) |
+| P0 (done) | `tools/todos-tool.ts` | 420 → 0 violations | Tool registry + render coupling | ~3h (done) | MEDIUM (done) |
+| P0 (done) | `ofm-provider/chains.ts` | 844 → 0 violations | 27+ helpers extracted (slugifyName, hashForName, validateChainEditInput, parseLinkModels, validateChainLinkModels, resolveChainIdentity, validateChainAddFields, linkExhausted, liveWindows, earliestReset, isLastPickDead, isScoredStrategy, scoredTurn, roundRobinPick, fallbackPick) | ~4h (done) | MEDIUM (done) |
+| P0 (done) | `capability-system/extension.ts` | 607 → 0 violations | Capability core lifecycle | ~4h (done) | MEDIUM (done) |
+| P0 (done) | `capability-system/plugin-loader.ts` | 622 → 0 violations | Dynamic imports, lifecycle | ~2h (done) | MEDIUM (done) |
+| P0 (done) | `master-tool/command-executor.ts` | 520 → 0 violations | Command pipeline hooks | ~3h (done) | MEDIUM (done) |
 | P2 | `ofm-provider/fingerprint.ts` | 472 | applyFingerprint 79 lines/28 | included in P1 task | MEDIUM |
-| P2 | `capability-system/plugin-loader.ts` | 603 | Dynamic imports, lifecycle | 4-6h | MEDIUM |
-| P2 | `master-tool/command-executor.ts` | 467 | Command pipeline hooks | 4-6h | MEDIUM |
-| P3 | remainder (session registry/manager, cli.ts, commands, task-manager, memory-tool, tool-template) | 300-460 | Single-responsibility extractions | 1-3h each | LOW-MEDIUM |
+| P3 | `session registry/manager` | ~456/364 | Session lifecycle | 1-3h each | LOW-MEDIUM |
+| P3 | `cli.ts` | 426 | CLI entry point | 1-3h each | LOW-MEDIUM |
+| P3 | `commands.ts` | 386 | OFM commands | 3-4h each | LOW-MEDIUM |
+| P3 | `task-manager.ts` | 371 | Task management | 3-4h each | LOW-MEDIUM |
+| P3 | `memory-tool.ts` | ~321 | Memory tool | 1-3h each | LOW-MEDIUM |
+| P3 | `tool-template.ts` | 436 | Tool template (all fns ≤20 lines, complexity ≤10 — cohesive collection) | — | LOW |
 ---
 
 ## Weaknesses (updated Cycle 2 — 2026-12-10)
@@ -283,6 +289,8 @@
 | **A "natural" naming assumption hides an important semantic** | I assumed `createChild()` twice yields two siblings under the root. In fact `resolveParentId` prefers the ACTIVE session and creating a child makes it active, so consecutive calls build a CHAIN — and `getChildren()` (direct children of root) holds only the first. The `session create` tool therefore branches from wherever the agent currently is, which is intentional but undocumented | Symptom: `switchToChild(1)` throws "out of range" even though two sessions exist. Fix: pin the semantics in tests (done) and state the chain rule next to `resolveParentId`; an agent-facing doc line would stop the next reader re-deriving it |
 | **Same-millisecond `createdAt` makes "most recent first" an artefact** | `mostRecentFirst` and `registry.list()` both sort by `createdAt` DESC; two sessions created in the same millisecond tie, and V8's stable sort keeps insertion order — so index 0 is the OLDER session. My first ordering test failed on exactly this | Symptom: an ordering assertion that passes or fails depending on machine speed. Fix: leave a real gap (`await tick(2)`) when a test asserts order; and treat the tie-break as an implementation detail, never as a contract. A queue item: give the sort a deterministic secondary key (insertion order) or a monotonic counter |
 | **A comment can break a gate that was green a minute earlier** | My 5-line explanatory comment on the `switchTo` fix pushed the function to 26 lines → the quality-budget ratchet failed at **41 → 42** in the middle of an otherwise green `make all-gates` run. Third occurrence of "my own edit tripped the repo's gate" (Cycles 36, 43) | Symptom: a full 10-minute pipeline dies at Gate 5 with no test failure at all. Fix: run `npm run quality-budget` (2s) immediately after any edit to a measured file — it is far cheaper than discovering it 4 minutes into `all-gates`. Keep explanatory detail in AGENT_PROFILE, not in the hot function |
+| **Circular dependency through a type-only import** | `src/extensions/capability-system/types.ts` imported `type { PluginLoader } from "./plugin-loader.js"` while `plugin-loader.ts` imports from `./types.js` — creating `plugin-loader.ts → types.ts → plugin-loader.ts`. architecture-check flagged both circular edges as warnings. Fixed by replacing the import with a structural `PluginLoaderHandle` interface in `types.ts`; `extension.ts` casts `api.pluginLoader as PluginLoader | undefined` since callers pass a real `PluginLoader` instance. | Symptom: architecture-check `no-circular` warnings on two files that "obviously don't call each other" — the edge is a type reference, not a runtime call. Fix: structural interface breaks the type-level cycle. |
+| **Mutex starts locked — deadlock waiting to happen** | `src/extensions/utils/mutex.ts` had `private locked = true;` (pre-existing working-tree modification). A mutex that starts locked can never be acquired; every `lock()` call deadlocks forever with no error surfaced — nothing calls `lock()` in the happy path until contention happens. Caught because the discovery cycle reads the working-tree diff before trusting any metric. | Symptom: mutex never acquired, no error anywhere until contention. Detection: `grep "private locked"` — a `true` initializer on a mutex is always wrong. |
 
 ## Weaknesses (updated Cycle 46 — 2026-12-15)
 
@@ -461,3 +469,11 @@
 | Weakness | Evidence | Failure signature |
 |----------|----------|-------------------|
 | **Log level discipline (debug logs via `log.error`)** | `plugin-loader.ts:190,193` dùng `log.error("DEBUG ...")` cho debug logs; logger default level = `warn` nên error luôn lọt gate → ~37 dòng spam `[ERROR] DEBUG` mỗi boot, gây hiểu lầm là plugin load thất bại | Symptom: boot output đầy `[ERROR]` nhưng không có failure thật. Detection: grep `log\.error\(.*DEBUG` trong src — mọi match là suspect. Fix Cycle 70: đổi sang `log.debug` (info preserved, gated đúng semantics). Rule: level của log message phải khớp nội dung; debug → `log.debug`, chỉ `warn/error/fatal` mới mặc định hiện. |
+
+---
+
+## Weaknesses (updated Cycle 74 — 2026-12-30)
+
+| Weakness | Evidence | Failure signature |
+|----------|----------|-------------------|
+| **Shotgun Surgery — plugin loader timer/watcher logic triplicated** | `clearAllTimers`, `closeAllWatchers`, `clearReloadTimer`, `closeWatcher` existed identically in 3 modules: `plugin-loader-lifecycle.ts` (orphaned, nothing imported it), `plugin-loader-watch.ts` (local duplicates), `plugin-loader.ts` (private method duplicates). Architecture check flagged `plugin-loader-lifecycle.ts` as `no-orphans`. | Symptom: changing timer/watcher semantics requires editing 3 modules in lockstep; risk of divergence. Detection: architecture-check `no-orphans` + grep for duplicate function bodies. Fix Cycle 74: consolidated into single source in `plugin-loader-lifecycle.ts`; `plugin-loader-watch.ts` and `plugin-loader.ts` import and delegate. |

@@ -9,9 +9,20 @@ import type {
   AgentToolResult,
   ExtensionAPI,
 } from "@earendil-works/pi-coding-agent";
-import type { PluginLoader } from "./plugin-loader.js";
 import type { Component } from "@earendil-works/pi-tui";
 import type { TSchema } from "typebox";
+
+/**
+ * Structural handle for PluginLoader, avoiding a circular import
+ * (types.ts <-> plugin-loader.ts). Declares exactly the surface
+ * extension.ts consumes from an injected loader; the concrete
+ * PluginLoader class satisfies this interface structurally.
+ */
+export interface PluginLoaderHandle {
+  loadAll(): Promise<PluginLoaderStats>;
+  getStats(): PluginLoaderStats;
+  getLoadedPlugins(): LoadedPlugin[];
+}
 /**
  * Rendering options for tool results.
  *
@@ -228,7 +239,7 @@ export interface CapabilityExtensionAPI extends ExtensionAPI {
   /** Get all registered capabilities (for debugging) */
   getAllCapabilities(): Capability[];
   /** Plugin loader (set by the host) */
-  pluginLoader?: PluginLoader;
+  pluginLoader?: PluginLoaderHandle;
 }
 // ============================================================================
 // HELPER TYPES

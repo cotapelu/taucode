@@ -12,6 +12,12 @@ import { join } from "path";
 import type { PluginLoader } from "./plugin-loader-core.js";
 import { MANIFEST_FILENAME } from "./types.js";
 import { createLogger } from '../utils/logger.js';
+import {
+  clearAllTimers,
+  closeAllWatchers,
+  clearReloadTimer,
+  closeWatcher,
+} from './plugin-loader-lifecycle.js';
 
 const log = createLogger('plugin-loader');
 
@@ -112,44 +118,6 @@ function scheduleReload(
   }, RELOAD_DEBOUNCE_MS); // ${RELOAD_DEBOUNCE_MS}ms debounce
 
   reloadTimers.set(pluginId, timer);
-}
-
-function clearAllTimers(
-  reloadTimers: Map<string, NodeJS.Timeout>,
-  newPluginTimers: Map<string, NodeJS.Timeout>
-): void {
-  for (const timer of reloadTimers.values()) clearTimeout(timer);
-  reloadTimers.clear();
-  for (const timer of newPluginTimers.values()) clearTimeout(timer);
-  newPluginTimers.clear();
-}
-
-function closeAllWatchers(
-  watchHandles: Map<string, { close: () => void }>,
-  rootWatcher: { close: () => void } | null
-): void {
-  for (const handle of watchHandles.values()) handle.close();
-  watchHandles.clear();
-  rootWatcher?.close();
-}
-
-function clearReloadTimer(reloadTimers: Map<string, NodeJS.Timeout>, pluginId: string): void {
-  const timer = reloadTimers.get(pluginId);
-  if (timer) {
-    clearTimeout(timer);
-    reloadTimers.delete(pluginId);
-  }
-}
-
-function closeWatcher(
-  watchHandles: Map<string, { close: () => void }>,
-  pluginId: string
-): void {
-  const handle = watchHandles.get(pluginId);
-  if (handle) {
-    handle.close();
-    watchHandles.delete(pluginId);
-  }
 }
 
 export {

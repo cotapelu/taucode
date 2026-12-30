@@ -75,7 +75,10 @@ export default function capabilitySystemExtension(api: CapabilityExtensionAPI): 
 
 /** Initializes the plugin loader (with custom or default). */
 function initializePluginLoader(api: CapabilityExtensionAPI): PluginLoader {
-  const customLoader: PluginLoader | undefined = api.pluginLoader;
+  // Host-injected loader arrives as the structural handle; the handle declares
+  // every method used below (loadAll/getStats/getLoadedPlugins), so this
+  // narrowing only trusts surface the type system already requires.
+  const customLoader: PluginLoader | undefined = api.pluginLoader as PluginLoader | undefined;
   const loader = customLoader ?? createPluginLoader({
     pluginsDir: getPluginsPath(),
     watchMode: isDevMode(),

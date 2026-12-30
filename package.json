@@ -1,6 +1,6 @@
 {
   "name": "taucode",
-  "version": "0.85.3",
+  "version": "0.85.4",
   "description": "TAUCODE Coding Agent CLI/SDK - Professional AI coding assistant",
   "license": "Apache-2.0",
   "type": "module",

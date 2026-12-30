@@ -24,6 +24,12 @@ import { getCapabilityRegistry } from "./registry.js";
 import { generateCapabilityGuidelines, extractMinimalParams } from "./guideline-generator.js";
 import { resolveRuntimeModulePath } from "../runtime-module.js";
 import { createLogger } from '../utils/logger.js';
+import {
+  clearAllTimers as clearAllTimersUtil,
+  closeAllWatchers as closeAllWatchersUtil,
+  clearReloadTimer as clearReloadTimerUtil,
+  closeWatcher as closeWatcherUtil,
+} from './plugin-loader-lifecycle.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -474,10 +480,7 @@ private pluginLifecycle(pluginFolder: string, manifest: PluginManifest): Pick<Lo
   }
 
   private clearAllTimers(): void {
-    for (const timer of this.reloadTimers.values()) clearTimeout(timer);
-    this.reloadTimers.clear();
-    for (const timer of this.newPluginTimers.values()) clearTimeout(timer);
-    this.newPluginTimers.clear();
+    clearAllTimersUtil(this.reloadTimers, this.newPluginTimers);
   }
 
   private unloadAllPlugins(): void {
@@ -489,9 +492,7 @@ private pluginLifecycle(pluginFolder: string, manifest: PluginManifest): Pick<Lo
 
   private closeAllWatchers(): void {
     this.resolveCache.clear();
-    for (const handle of this.watchHandles.values()) handle.close();
-    this.watchHandles.clear();
-    this.rootWatcher?.close();
+    closeAllWatchersUtil(this.watchHandles, this.rootWatcher);
   }
 
   unloadAll(): void {
@@ -527,19 +528,11 @@ private pluginLifecycle(pluginFolder: string, manifest: PluginManifest): Pick<Lo
   }
 
   private clearReloadTimer(pluginId: string): void {
-    const timer = this.reloadTimers.get(pluginId);
-    if (timer) {
-      clearTimeout(timer);
-      this.reloadTimers.delete(pluginId);
-    }
+    clearReloadTimerUtil(this.reloadTimers, pluginId);
   }
 
   private closeWatcher(pluginId: string): void {
-    const handle = this.watchHandles.get(pluginId);
-    if (handle) {
-      handle.close();
-      this.watchHandles.delete(pluginId);
-    }
+    closeWatcherUtil(this.watchHandles, pluginId);
   }
 
   private unloadPlugin(pluginId: string): void {
