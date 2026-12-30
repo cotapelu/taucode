@@ -1623,3 +1623,13 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Verdicts**: sync fs — ALL startup/module-scope (piclaw-header L45-49, auto-continue-reminder L38 — both module scope, once per process) or low-frequency persistence behind TTL caches (roster/saver stores); NO hot-path blocking I/O. ReDoS — none (commands.ts `(.+)$` is linear). await-in-loops — sequential BY DESIGN (boot order, retry backoff, stream accumulation, safe_edit apply/rollback, candidate resolution) or on-demand codebase analysis where Promise.all would risk fd exhaustion on huge repos (simplicity + bulkhead choice). O(n²) — 3 candidates, all false positives (single `find` outside loops; the scalability AUDIT detector's own per-line logic); hot paths (dependency-tree, call-graph) already Map-based from earlier cycles.
 - **Profile updated**: the deliberate sync-fs list now names all 12 triaged files (was 4).
 - **No code changes this cycle** — the hunt's output is the verdict + the corrected inventory. Gates unchanged: 4970/4970, branch 97.68%.
+
+---
+
+## Cycle 92b Update (2026-12-31) — Code-smell scan: duplication verdict + gate-scope plan
+
+- **Scan (measured, 3 passes)**: gate-scope (65 files) → 12 blocks, all structural (schema shapes, imports, config fields) + one 4-line readHead/readTail similarity (below the 5-line threshold). Full scope (386 files, generated excluded) → 291 blocks; with a ≥4-real-code-line density filter → 245, ALL of: shared-constant injection (token-saver prompts — intentional composition), OFM integration-test spawn harness (5 files — the ONLY genuine duplication; test code, works, P3 refactor candidate: extract shared spawn+capture helper), import/config shapes.
+- **VERDICT: no production-logic duplication ≥5 lines anywhere.** Anti-pattern #4 clean.
+- **Gate findings (report-only — CI scope changes need user decision)**: (1) duplication detector NOT wired into CI (capability exists, runs only via master quality command); (2) DUPLICATION_EXCLUDED_PATHS covers 322/387 files (83%) — the gate is mostly decorative; (3) boilerplate filter not shape-aware (passes import/config/SHARED_ constant windows).
+- **Proposed plan (when user approves)**: (a) make the filter shape-aware (skip windows whose real-code lines are all constant references/config), (b) shrink exclusions in 3 tranches measuring exposed debt each time, (c) wire `computeDuplicationScore` into ci.yml as a ratchet (baseline = current count, fail on increase) ONLY after (a)+(b) make the number meaningful.
+- **No code changes this cycle.** Gates unchanged: 4970/4970, branch 97.68%.

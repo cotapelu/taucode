@@ -2093,3 +2093,21 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 
 ### Notes
 - Hunt output = verdict + corrected inventory. No optimization without a measured violation (§10 benchmark-first rule respected vacuously — nothing to benchmark).
+
+---
+
+## [2026-12-31 09:00] Cycle 92b — Code-smell scan: duplication CLEAN (verdict) + decorative-gate finding
+- **Type**: Proactive code-smell scan (§19)
+- **Duration**: ~30 minutes (measured, 3 scan passes)
+- **Status**: ✅ Completed — verdict + gate-scope plan documented; gates unchanged
+- **Test Delta**: 0 (no code changes)
+
+### Verdict (all claims from measured scans)
+- Gate-scope 12 blocks: structural only + one 4-line readHead/readTail (below 5-line threshold).
+- Full-scope 291 → density-filtered 245: shared-constant injection (intentional), OFM test harness spawn boilerplate (5 files — only genuine dup, test code, P3), import/config shapes.
+- **No production-logic duplication ≥5 lines. Anti-pattern #4 clean.**
+
+### Finding (report-only): decorative duplication gate
+- Not wired into CI; excludes 322/387 files (83%); filter not shape-aware (245 false-positive-ish blocks).
+- Plan (needs user approval for CI change): shape-aware filter → shrink exclusions in 3 measured tranches → wire as ratchet in ci.yml.
+- Profile rule added: verify a gate's EFFECTIVE scope; a gate that excludes everything manufactures confidence (2nd occurrence after Cycle-76 stale coverage artifact).
