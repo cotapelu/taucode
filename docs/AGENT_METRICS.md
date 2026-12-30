@@ -2076,3 +2076,20 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 
 ### Verify (exit codes)
 - Full suite **4970/4970** (341 files) EXIT=0 · `npm run check` EXIT=0 · `npm run coverage-gate` EXIT=0 · prompt-hooks scoped 98/98 · cli.test.ts 23/23 post-quarantine
+
+---
+
+## [2026-12-31 08:30] Cycle 92 — Performance hunt: CLEAN (no violations, no code changes)
+- **Type**: Proactive performance step (§19, next priority after SECURITY complete)
+- **Duration**: ~25 minutes (measured)
+- **Status**: ✅ Completed — verdict documented, gates unchanged
+- **Test Delta**: 0 (no code changes; suite 4970/4970 holds)
+
+### Scans + verdicts (every claim from a scan, none assumed)
+1. **Sync fs (12 files)**: piclaw-header (L45-49) + auto-continue-reminder (L38) verified MODULE SCOPE (once per process); roster/saver stores = low-frequency persistence behind TTL caches; session-store/capability-extension = startup. **No hot-path blocking I/O.** Profile's deliberate list corrected (4 → 12 named files).
+2. **ReDoS**: nested-quantifier grep → 0 real hits (commands.ts `(.+)$` linear).
+3. **await-in-loops (43)**: sequential BY DESIGN (boot order, retry, stream accumulation, edit apply/rollback, candidate resolution) or on-demand analysis (Promise.all would risk fd exhaustion on huge repos — bulkhead/simplicity choice).
+4. **O(n²) candidates (3)**: all false positives (single `find` outside loops; scalability detector's own linear per-line logic). Hot paths Map-based from earlier cycles.
+
+### Notes
+- Hunt output = verdict + corrected inventory. No optimization without a measured violation (§10 benchmark-first rule respected vacuously — nothing to benchmark).

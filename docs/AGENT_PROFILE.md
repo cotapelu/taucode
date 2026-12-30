@@ -58,7 +58,7 @@
 | Cohesive collections (long file, small independent functions) | ~15 | ➡️ Stable | dimensions.ts (1103, 41 fns), ast-detectors.ts (444, 37 fns), quality_gate (836), call_graph (406), ast_query (360), benchmark (358), analyze (352), complexity (316), dependency_tree (501), tool-template (436 — all fns ≤20 lines, complexity ≤10) — length ≠ debt; extract-group, don't split |
 | Fat-function modules | 6 | 📉 Improving | fingerprint.ts, transport.ts, catalog.ts, commands.ts, cli.ts, token-saver/index.ts — refactor by function, not file (chains.ts, ofm lanes done) |
 | Content/data files (not code debt) | 3 | ➡️ Stable | custom-models.generated.ts (generated), 2× default-assistant.prompt.ts (prompt text) |
-| Blocking I/O (sync fs) | ~10 files (was 15+) | 📉 Improving | CLI session ops + context-logger + keybinding converted to async fsp.* (Cycle 60); startup-only fs (package-root.ts, program-name.ts, chain-store.ts, asset-path.ts) kept deliberately |
+| Blocking I/O (sync fs) | 12 files, ALL deliberate (Cycle-92 triage) | ✅ Resolved-as-deliberate | Hot paths converted to async fsp.* (Cycle 60). Cycle-92 hunt triaged the remaining 12: module-scope startup (package-root, program-name, chain-store, asset-path, piclaw-header L45-49, auto-continue-reminder L38, freshness, disclaimer, capability extension boot) + low-frequency persistence behind caches/TTLs (roster-store, saver-store, saver-stats, cli/session-store). NO hot-path blocking I/O found |
 | Functions >25 lines | **0** (was 68, baseline 100) | ✅ Resolved | Gate 5 PASS; all production functions ≤25 lines, complexity ≤10 |
 | Missing JSDoc | ~30% public APIs | ➡️ Stable | No enforcement in CI |
 | Outdated deps | 8 packages | ➡️ Stable | Monthly check needed; npm audit = 0 vulnerabilities |

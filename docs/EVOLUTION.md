@@ -1614,3 +1614,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **ENOSPC incident**: /tmp tmpfs 100% full (345 leaked test fixtures, 1.8G, 2 days) → quarantined reversibly to ~/tmp-quarantine-tmpfs-enospc (/tmp now 6%). Root-cause follow-up: vitest globalTeardown age-based sweep OR robust afterAll — test-fixture leaks WILL recur on small /tmp without it.
 - **Decision needed (user)**: (1) delete the quarantine when convenient; (2) wire quote-aware parseCommandArgs into the /prompt flow? (currently dead wiring — `deps.parseArgs` unused, behavior change); (3) dependency updates (7 packages, report-only per §2); (4) chains-decision mutation scheduled-run (154 mutants).
 - **Tests**: 4967 → **4970** (341 files, 0 fail). All gates EXIT=0.
+
+---
+
+## Cycle 92 Update (2026-12-31) — Performance hunt: CLEAN, no violations
+
+- **Scans (measure-first)**: sync-fs inventory (12 files), ReDoS nested-quantifier grep (0 hits), await-in-loops (43), same-collection indexOf/includes-in-loops O(n²) candidates (3).
+- **Verdicts**: sync fs — ALL startup/module-scope (piclaw-header L45-49, auto-continue-reminder L38 — both module scope, once per process) or low-frequency persistence behind TTL caches (roster/saver stores); NO hot-path blocking I/O. ReDoS — none (commands.ts `(.+)$` is linear). await-in-loops — sequential BY DESIGN (boot order, retry backoff, stream accumulation, safe_edit apply/rollback, candidate resolution) or on-demand codebase analysis where Promise.all would risk fd exhaustion on huge repos (simplicity + bulkhead choice). O(n²) — 3 candidates, all false positives (single `find` outside loops; the scalability AUDIT detector's own per-line logic); hot paths (dependency-tree, call-graph) already Map-based from earlier cycles.
+- **Profile updated**: the deliberate sync-fs list now names all 12 triaged files (was 4).
+- **No code changes this cycle** — the hunt's output is the verdict + the corrected inventory. Gates unchanged: 4970/4970, branch 97.68%.
