@@ -140,7 +140,6 @@ function buildExecuteOptions(_args: CommandArgs, signal: AbortSignal | undefined
     ctx,
     maxOutputSize: options.maxOutputSize ?? MAX_OUTPUT_SIZE
   };
-  void result.toolCallId;
   return result;
 }
 
