@@ -267,11 +267,13 @@ function handleList(state: TodoState): Promise<CommandResult> {
   let output = `📝 Todo List\n\n`;
   output += `Total: ${tasks.length} (${done} done, ${pending} pending)\n\n`;
   if (tasks.length === 0) {
-    output += 'No tasks. Add one with action=\'add\'.\\n';
+    // `\n` (single backslash) — `\\n` would emit a literal backslash-n into
+    // stdout; the header lines above use real newlines (fixed 2026-12-30).
+    output += 'No tasks. Add one with action=\'add\'.\n';
   } else {
     for (const task of tasks) {
       const icon = task.done ? '✅' : '⏳';
-      output += `${icon} [${task.id}] ${task.content}\\n`;
+      output += `${icon} [${task.id}] ${task.content}\n`;
     }
   }
   return Promise.resolve({ code: 0, stdout: output.trim(), stderr: '', data: { action: 'list', tasks, stats: { total: tasks.length, done, pending } } });
