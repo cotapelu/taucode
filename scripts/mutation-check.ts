@@ -75,6 +75,28 @@ const TARGETS: MutationTarget[] = [
   // therefore had NO suite, which is exactly what the gate reported as 13/13
   // survivors. Its real suite now exists next to it and is the pairing here.
   { source: 'src/extensions/utils/mutex.ts', test: 'src/extensions/utils/__tests__/mutex.test.ts' },
+  // Cycle 87: two PRODUCT targets from the coverage-burn queue, chosen by the
+  // same measure-first rule as Cycle 41. Mutant counts measured with the
+  // gate's own visitor before wiring:
+  //   - dependency-tree-graph.ts: 18 mutants — cycle-detection/BFS logic
+  //     where a wrong comparator or wrap bound is a silent wrong answer.
+  //   - ast-query-match.ts: 39 mutants — the matcher family behind
+  //     codebase.ast_query (75-test suite from Cycle 76 + 6 mutation-kill tests).
+  // MEASURED post-wiring (Cycle 87): 109 mutants total, 101 killed (92.7%;
+  // the 8 survivors are documented equivalent mutants), 491s wall (~4.5s/mutant
+  // including vitest startup — the pre-wiring 1.5s/mutant estimate was optimistic).
+  // chains-decision.ts was measured at 154 mutants (~690s projected at the
+  // measured per-mutant cost) and deliberately LEFT OUT of the per-push gate —
+  // it is the scheduled-run candidate in docs/EVOLUTION.md (revisit condition:
+  // CI budget for a nightly tier).
+  {
+    source: 'src/extensions/capability-system/plugins/codebase/capabilities/dependency-tree-graph.ts',
+    test: 'src/extensions/capability-system/plugins/codebase/capabilities/__tests__/dependency-tree-graph.test.ts',
+  },
+  {
+    source: 'src/extensions/capability-system/plugins/codebase/capabilities/ast-query-match.ts',
+    test: 'src/extensions/capability-system/plugins/codebase/capabilities/__tests__/ast-query-match.test.ts',
+  },
 ];
 
 const KILL_TARGET = 0.7;

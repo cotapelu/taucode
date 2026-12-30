@@ -282,3 +282,17 @@ describe('buildGraph — end to end', () => {
 //     arms (loop-head break, mid-explore break) are exercised by the hub
 //     fixture; the assertion is on the capped OUTCOME (exactly 100 cycles),
 //     which is the contract.]
+// [MUTATION-EQUIVALENT survivors (Cycle 87 gate run, measured — documented,
+// not "fixed" with theater tests):
+//  - comparison@92/@108/@123 (the three MAX_CYCLES checks): the cap is checked
+//    at THREE points (detectCycles loop head, dfs entry, exploreImports loop).
+//    A single-point `>=`→`>` swap is absorbed by the other two checks — the
+//    hub-fixture outcome (exactly 100 cycles) is unchanged, because whichever
+//    check is mutated, a remaining check still blocks the 101st cycle. Only a
+//    SIMULTANEOUS swap of all three would change behavior, which single-mutant
+//    testing cannot express. This is the defense-in-depth pattern working as
+//    designed, made visible by mutation testing.
+//  - numeric+1@103 (`start === -1` → `start === -2`): recordCycle is only
+//    reached when onStack.has(toId), and stack/onStack move in lockstep, so
+//    indexOf is always ≥ 0 — the branch is dead, and -1 vs -2 is unobservable.
+//    (Same dead-branch proof as the NOT TESTABLE block above.)]

@@ -62,10 +62,18 @@ jobs:
     # Cycle 40: Gate 5b (mutation testing of the gate scripts, §16 target >=70%
     # killed) existed but ran in neither this workflow nor `make all-gates`.
     # Cycle 41: extended to 3 targets (52 mutants, 100% killed). MEASURED cost:
-    # 244s wall. The Cycle-40 comment claimed ~100s/39 mutants — true then, stale
-    # now; 244s is the number this job pays. If it ever becomes the feedback
-    # bottleneck, move this step to a schedule — with the measurement in hand.
-    - name: Mutation testing (gate scripts, >=70% killed)
+    # 244s wall.
+    # Cycle 87: extended to 5 targets (109 mutants) with two PRODUCT targets from
+    # the coverage-burn queue (dependency-tree-graph, ast-query-match). Result:
+    # 101/109 killed (92.7%); the 8 survivors are documented EQUIVALENT mutants
+    # (redundant MAX_CYCLES checks, guard-absorbed comparisons, dead branches) —
+    # effective kill rate 101/101 = 100%. MEASURED cost: 491s wall (~4.5s/mutant
+    # incl. vitest startup). The 40/41 comments' numbers are history; 491s is the
+    # number this job pays. chains-decision.ts was measured at 154 mutants
+    # (~690s projected) and deliberately kept OUT of per-push CI — it is the
+    # scheduled-run candidate in docs/EVOLUTION.md. If this step becomes the
+    # feedback bottleneck, move it to a schedule — with the measurement in hand.
+    - name: Mutation testing (>=70% killed)
       run: npm run mutation-check
     - name: Compliance check
       run: npm run compliance-check

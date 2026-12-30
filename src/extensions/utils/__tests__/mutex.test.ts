@@ -248,3 +248,15 @@ describe('shared Mutex', () => {
     next();
   });
 });
+/**
+ * Mutation-gate note (Cycle 87, measured): `mutex.ts comparison@75` — the
+ * `this.queue.length > 0` check inside armTimeout's force-unlock — SURVIVES as
+ * an EQUIVALENT mutant, not a suite blind spot. Mechanism: `locked = false`
+ * runs BEFORE the comparison (line above it), so the check only controls the
+ * queue handoff — and the `if (next)` guard below absorbs every comparison
+ * outcome (empty queue → shift() → undefined → guard skips). No test can kill
+ * it because no observable behavior changes. Contrast comparison@88 in
+ * unlock(): there the same swap skips the `else { locked = false }` branch and
+ * the lock stays held forever — KILLED by the timeout tests. Documented so the
+ * survivor is not "fixed" with a theater test or whitelisted away.
+ */

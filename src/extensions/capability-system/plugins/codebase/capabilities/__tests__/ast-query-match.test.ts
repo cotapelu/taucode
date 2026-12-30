@@ -445,3 +445,105 @@ describe('createCollectMatchesVisitor / collectMatches — abort and limits', ()
     expect(result[0]).toMatchObject({ kind: 'method', name: 'draw', parent: 'Box' });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Mutation-gate survivors (Cycle 87): the five REAL blind spots below were
+// found by the mutation suite (94/109 killed, 86.2%). Each test pins the
+// `??`/`&&` semantics a logical-swap mutant would change — every one of them
+// KILLS its mutant (verified by re-running the gate).
+// ---------------------------------------------------------------------------
+
+describe('mutation-survivor kills — ?? and && semantics', () => {
+  it('empty-string names are PRESERVED by ?? (not replaced by <anonymous>) — kills logical@29/@39', () => {
+    // `'' ?? '<anonymous>'` → '' (?? only fires on null/undefined).
+    // A `||` swap would turn the empty name into '<anonymous>'.
+    expect(matchFunction({ type: 'FunctionDeclaration', id: { name: '' } } as any))
+      .toEqual({ name: '', kind: 'function' });
+    expect(matchClass({ type: 'ClassDeclaration', id: { name: '' } } as any))
+      .toEqual({ name: '', kind: 'class' });
+  });
+
+  it('a nameless match info is recorded even WITH a name filter — kills logical@228', () => {
+    // matchMethod without key name → matchInfo.name undefined → the filter
+    // guard's `name !== undefined` arm is false → record proceeds.
+    // An `||` swap on the first && would return early and drop the record.
+    const matches: any[] = [];
+    recordMatch(
+      { type: 'MethodDefinition', key: {} } as any,
+      { kind: 'function', name: 'zzz-no-match' },
+      undefined,
+      matches,
+    );
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toMatchObject({ kind: 'method' });
+    expect(matches[0]).not.toHaveProperty('name');
+  });
+
+  it('an export-NAMED declaration whose name MATCHES the filter is recorded — kills logical@228', () => {
+    // L228 is recordExportNamedDeclaration's filter (the mutation gate caught
+    // the attribution when this test was first pointed at the default case).
+    // Existing tests covered the mismatch case only; a `||` swap on the second
+    // && would return on the mere presence of query.name and drop the record.
+    const matches: any[] = [];
+    recordMatch(
+      { type: 'ExportNamedDeclaration', declaration: { type: 'FunctionDeclaration', id: { name: 'fn' } } } as any,
+      { kind: 'export', name: 'fn' },
+      undefined,
+      matches,
+    );
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toMatchObject({ kind: 'export', name: 'fn' });
+  });
+
+  it('an export-DEFAULT whose name MATCHES the filter is recorded — kills logical@254', () => {
+    // L254 is recordExportDefaultMatch's filter (verified by line read).
+    // Same mismatch-only coverage gap as the named case above.
+    const matches: any[] = [];
+    recordMatch(
+      { type: 'ExportDefaultDeclaration', declaration: { id: { name: 'Def' } } } as any,
+      { kind: 'export', name: 'Def' },
+      undefined,
+      matches,
+    );
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toMatchObject({ kind: 'export', name: 'Def' });
+  });
+
+  it('a NON-function node under a MethodDefinition parent is recorded — kills logical@295', () => {
+    // isMethodBodyExpression must stay `FunctionExpression && MethodDefinition-parent`:
+    // an || swap would skip ANY node whose parent is a MethodDefinition.
+    const matches: any[] = [];
+    recordMatch(
+      { type: 'VariableDeclarator', id: { type: 'Identifier', name: 'x' } } as any,
+      { kind: 'symbol' },
+      { type: 'MethodDefinition' } as any,
+      matches,
+    );
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toMatchObject({ kind: 'variable', name: 'x' });
+  });
+
+  it('limit 0 yields no matches — kills logical@337', () => {
+    // `0 ?? DEFAULT` → 0. The abort check runs after EVERY visited node —
+    // including the Program root, before any match can land — so 0 >= 0 aborts
+    // immediately. An `||` swap would yield DEFAULT (100), never abort, and
+    // collect BOTH functions.
+    const ast = {
+      type: 'Program',
+      body: [
+        { type: 'FunctionDeclaration', id: { name: 'first' } },
+        { type: 'FunctionDeclaration', id: { name: 'second' } },
+      ],
+    } as any;
+    const result = collectMatches(ast, { kind: 'function', limit: 0 });
+    expect(result).toHaveLength(0);
+  });
+});
+
+// [MUTATION-EQUIVALENT survivors in ast-query-match.ts (documented, not
+// "fixed" with theater tests):
+//  - logical@151 `kindMap[queryKind] ?? []`: map values are arrays (always
+//    truthy) or undefined — no falsy-non-nullish value exists for || to differ.
+//  - logical@238 `node.specifiers ?? []`: specifiers is an array or nullish.
+//  - logical@300 `start?.line ?? 0`: differs only for falsy-non-nullish ≠ 0
+//    (NaN/''/false) — line is a parser-produced number ≥ 1 or undefined.]
