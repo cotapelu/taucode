@@ -1463,3 +1463,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - `src/utils/worker-cleanup.ts` — test-only orphan; consider if it should be imported by production code or moved to `__tests__/`
 - `src/types.ts` — barrel re-export orphan; evaluate if it should be consumed by production modules
 - `package-audit`: 1 high severity vuln in `vite-plus` (devDependency) — CVE patch tracking
+
+---
+
+## Cycle 75 Update (2026-12-30) — Security posture: npm audit clean
+
+- **Trajectory change**: dependency security debt CLOSED. `npm audit` 3 → **0 vulnerabilities** (minimatch DoS via override `^11.0.29`; vite-plus 1.8.0 → 1.12.0 clears 5 advisories that all end at ≤1.11.1). The vite-plus HIGH flagged as "tracked separately" in Cycle 74 is resolved.
+- **Side effect captured**: vite-plus upgrade brought a stricter oxlint (`no-meaningless-void-operator`) → 5 no-op `void x;` statements removed/renamed; `vp check` back to EXIT=0 with 0 warnings.
+- **Verification**: check 0/0 · test 4566/4566 (328 files, unchanged from baseline) · build · artifact-verify (226 chunks) · quality-budget 0 · architecture 0 errors — all EXIT=0. Commit `d7ee804`.
+- **Next focus**: queue per §20.2 profile (Medium risk, Medium size, Cloud, Small team → Tier 1+2): P3 refactors (command-registry.ts, catalog.ts, cli.ts, task-manager.ts, memory-tool.ts) remain the largest open items; no CRITICAL/HIGH violations outstanding.

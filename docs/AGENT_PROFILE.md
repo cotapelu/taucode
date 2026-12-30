@@ -477,3 +477,13 @@
 | Weakness | Evidence | Failure signature |
 |----------|----------|-------------------|
 | **Shotgun Surgery — plugin loader timer/watcher logic triplicated** | `clearAllTimers`, `closeAllWatchers`, `clearReloadTimer`, `closeWatcher` existed identically in 3 modules: `plugin-loader-lifecycle.ts` (orphaned, nothing imported it), `plugin-loader-watch.ts` (local duplicates), `plugin-loader.ts` (private method duplicates). Architecture check flagged `plugin-loader-lifecycle.ts` as `no-orphans`. | Symptom: changing timer/watcher semantics requires editing 3 modules in lockstep; risk of divergence. Detection: architecture-check `no-orphans` + grep for duplicate function bodies. Fix Cycle 74: consolidated into single source in `plugin-loader-lifecycle.ts`; `plugin-loader-watch.ts` and `plugin-loader.ts` import and delegate. |
+
+---
+
+## Weaknesses (updated Cycle 75 — 2026-12-30)
+
+| Weakness | Evidence | Failure signature |
+|---|---|---|
+| **npm audit's "fix" can be a regression** | minimatch DoS: `fixAvailable` = downgrade `pi-coding-agent` 1.12.0 → 1.4.0 (`isSemVerMajor: true`) — npm proposes removing the dependency to kill the transitive edge | `npm audit fix` blindly applied would break the SDK. Fix: read `fixAvailable.isSemVerMajor` + the transition before running it; for a transitive vuln whose direct parent is current, `overrides` with the patched semver range is the correct mechanism (minimatch `^11.0.29` → all 3 consumer chains resolved 11.0.31) |
+| **A toolchain upgrade is a lint-rule upgrade** | vite-plus 1.8.0→1.12.0 shipped oxlint with a new rule (`no-meaningless-void-operator`) that flipped `vp check` from EXIT=0 to EXIT=1 on 5 pre-existing no-op `void x;` statements — zero source changes by us | After ANY devDependency bump of the build/lint toolchain, re-run the full check gate before trusting "we didn't change anything". The gate's rule set is part of the dependency, not of the code |
+| **`void x;` as unused-param suppression is dead weight** | 5 no-op statements existed only to "use" parameters; `noUnusedParameters: true` + `_` prefix is the project's own convention | Grep `void ` statements with no assignment/call: they are either dead code or param-suppression smell. Fix per convention: `_`-prefix params, delete the no-op |

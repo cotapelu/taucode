@@ -1605,3 +1605,35 @@
 ### Notes
 - Remaining `no-orphans` warnings (`worker-cleanup.ts` test-only utility, `types.ts` barrel re-export) are informational only; per code-preservation principle they are not deleted.
 - `package-audit` reports 1 high severity vuln in `vite-plus` (devDependency) — pre-existing, tracked separately.
+
+---
+
+## [2026-12-30 13:10] Cycle 75 — Security: npm audit 3 vulns → 0 (minimatch DoS + vite-plus 5 advisories)
+- **Type**: Violation Fix (SECURITY — tracked since Cycle 1 / Cycle 74 notes)
+- **Priority**: P1 (moderate DoS transitive + HIGH devDependency, both fixable)
+- **Duration**: ~30 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +0 tests (4566/4566, 328 files — identical to baseline, no regression)
+
+### Detect
+- `npm audit`: 3 vulnerabilities — `minimatch` moderate (superlinear CPU DoS, `>=11.0.0 <11.0.25`, transitive via pi-coding-agent/eslint/glob), `vite-plus` HIGH (5 advisories, all ranges end ≤1.11.1, installed 1.8.0), `@earendil-works/pi-coding-agent` moderate (same minimatch edge)
+- npm's own `fixAvailable` for minimatch = **downgrade pi-coding-agent to 1.4.0, isSemVerMajor: true** — a regression, not a fix. Rejected; used `overrides` instead.
+
+### Improve (surgical)
+1. `package.json` overrides: `"minimatch": "^11.0.29"` — semver-safe within major 11; all 3 consumer chains (pi-coding-agent, @typescript-eslint, glob/rimraf) resolved to 11.0.31
+2. `vite-plus` devDependency `^1.8.0 → ^1.12.0` — latest, outside every advisory range (≤1.11.1)
+3. **New lint rule surfaced by the upgrade** (`no-meaningless-void-operator`, oxlint via vite-plus 1.12.0): `vp check` now exits 1 on warnings → 5 no-op `void x;` statements fixed:
+   - `master-tool.ts`: removed dead `void result.toolCallId;`
+   - `registry-history.ts`: placeholder body — params `_`-prefixed (`noUnusedParameters: true`), positional call contract in `registry-operations.ts` unchanged
+
+### Verify (exit codes, not summaries)
+- `npm audit` → **0 vulnerabilities** · `npm run check` EXIT=0 (0 errors/warnings, 379 files) · `npm run test:run` EXIT=0 (**4566/4566**) · `npm run build` EXIT=0 · `npm run artifact-verify` EXIT=0 (226 chunks parse) · `quality-budget` EXIT=0 (0 violations) · `architecture-check` EXIT=0 (2 pre-existing warnings)
+
+### Devil's Advocate
+- Failure: vite-plus minor bump (1.8→1.12) could change lint/build output — verified by full suite + build + artifact-verify, not assumed
+- Scale/security: overrides only widen a patched range; no new deps, no runtime surface change (both fixes are build/dev tooling + transitive patch)
+- Rollback: single `git revert d7ee804` (package.json + lock + 2 source files; no data/schema/config impact)
+
+### Notes
+- Cycle 74's "vite-plus high severity, tracked separately" is now CLOSED
+- `custom-models.generated.ts` build churn left uncommitted per repo rule (§28.1)
