@@ -1596,3 +1596,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Dependency posture**: 7 packages behind (PATCH/MINOR + typescript 6→7 MAJOR) — report-only per §2; update decision belongs to the user.
 - **Tests**: 4944 → **4952** (339 files, 0 fail). All gates EXIT=0.
 - **Next proactive candidates**: sub-tools exec audit (computer-use.ts, http.ts — matched exec grep, unaudited); chains-decision mutation scheduled-run (154 mutants).
+
+---
+
+## Cycle 90 Update (2026-12-31) — Sub-tools security audit: ls bug fixed, injection guards, http.ts verified clean
+
+- **Findings**: executeLs double-resolution (functional, probed, fixed); option-injection guards for ls (`--`), grep (`--`), find (dash-path refusal — GNU find `--` quirk probed); buildReadCommand escaping VERIFIED SAFE via clean argv-path probe (first probe was a harness false positive); http.ts validators already defend every argv surface (CR/LF strip, scheme whitelist, method whitelist, timeout clamp) — no changes, evidence documented.
+- **Remaining documented exposure**: argv visible in `ps` for http `-u`/headers (local single-user limitation) + read-command trailing-quote fail-closed edge (rare filename shape).
+- **Tests**: 4952 → **4967** (340 files, 0 fail — first sub-tools test file, 15 tests; 2 old assertions re-pinned to the post-fix contract). All gates EXIT=0.
+- **Security posture**: exec surface fully audited (bash_action C89, sub-tools C90, http validators pinned). Proactive candidates left: prompt-hooks/token-saver audit (low impact), chains-decision mutation scheduled-run (user decision), dependency updates (report-only per §2, 7 packages).

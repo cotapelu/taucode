@@ -2017,3 +2017,34 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 ### Remaining security surface (next proactive candidates)
 - sub-tools: computer-use.ts + http.ts matched the exec grep — unaudited this cycle.
 - chains-decision mutation candidate (154 mutants) — EVOLUTION scheduled-run option.
+
+---
+
+## [2026-12-31 07:00] Cycle 90 — Security audit sub-tools: ls double-resolution bug + option-injection guards; http.ts verified CLEAN
+- **Type**: Violation Fix (SECURITY §9.15 + functional) — proactive security step (nối tiếp Cycle 89)
+- **Priority**: P1 (option injection surface) / P2 (ls relative-path bug)
+- **Duration**: ~50 minutes (measured, gồm probes)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +15 tests (4952 → **4967**, 340 files, 0 fail — first test file for sub-tools/) + 2 old assertions re-pinned
+
+### Findings (mọi kết luận đều probe-verified, không suy diễn)
+1. **FUNCTIONAL BUG — executeLs double-resolution**: `execOpts.cwd = targetPath` trong khi path cũng đi kèm làm argument → `ls -l src` bên trong `src` luôn fail ("cannot access 'src'" — probe thật). Fix: cwd = caller cwd; path argument mang target. Absolute path + all/recursive không đổi.
+2. **OPTION INJECTION (§9.15)** — value bắt đầu bằng `-` thành option:
+   - ls: `--` trước path (probe: `ls -l -- '-dashdir'` hoạt động)
+   - grep: `--` trước pattern (probe: `grep -r -- '-foo'` match literal)
+   - find: **TỪ CHỐI** path leading-dash — GNU find `--` KHÔNG bảo vệ vị trí path (probe: "unknown predicate") → rejection là lựa chọn fail-closed duy nhất; message hướng sang bash tool
+3. **VERIFIED SAFE (không đổi, có bằng chứng)**:
+   - `buildReadCommand`: escaping an toàn — probe SẠCH với đúng argv path (`execFileSync('bash', ['-c', cmd])`): `$()`/backtick trong single quotes là literal; payload quote fail-closed (syntax error). **Probe đầu tiên là FALSE POSITIVE từ chính harness** (wrap command trong double quotes → `$()` execute ở lớpOuter) — re-probe mới kết luận. Edge documented: path KẾT THÚC bằng `'` → syntax error fail-closed (hiếm).
+   - `http.ts`: normalizeHeaders strip CR/LF; validateUrl whitelist http/https → URL hợp lệ không bao giờ bắt đầu `-` → curl option injection VÔ HIỆU HÓA; method whitelist; timeout clamp. Exposure còn lại: argv thấy được qua `ps` (`-u` + headers) — limitation máy single-user, documented.
+
+### Lessons (profile)
+- **Verify the probe itself**: harness thêm layer biến đổi (double-quote wrap) có thể TẠO RA hoặc GIẤU vulnerability. Probe qua đúng execution path (argv thật của ctx.exec).
+- **cwd option + cùng target làm argument = double-resolution** — pattern lỗi lặp được ở executeLs; audit các exec call khác: executeFind/Grep/Read dùng cwd đúng.
+
+### Verify (exit codes)
+- Full suite **4967/4967** (340 files) EXIT=0 · `npm run check` EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped 15/15
+
+### Proactive queue status
+- Security: exec surface audited (bash_action Cycle 89 + sub-tools Cycle 90 + http validators pinned). Còn có thể audit: prompt-hooks (match exec grep), token-saver filters (ls.ts) — impact thấp hơn (không exec surface trực tiếp).
+- Mutation scheduled-run: chains-decision (154 mutants) — chờ quyết định user về nightly tier.
+- Dependency updates: 7 packages (report-only per §2) — chờ yêu cầu đích danh.
