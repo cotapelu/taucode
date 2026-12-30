@@ -2048,3 +2048,31 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - Security: exec surface audited (bash_action Cycle 89 + sub-tools Cycle 90 + http validators pinned). Còn có thể audit: prompt-hooks (match exec grep), token-saver filters (ls.ts) — impact thấp hơn (không exec surface trực tiếp).
 - Mutation scheduled-run: chains-decision (154 mutants) — chờ quyết định user về nightly tier.
 - Dependency updates: 7 packages (report-only per §2) — chờ yêu cầu đích danh.
+
+---
+
+## [2026-12-31 07:45] Cycle 91 — prompt-hooks consolidation: UNSANITIZED duplicate won last-write-wins (REAL BUG #9) + ENOSPC incident resolved
+- **Type**: Violation Fix (SECURITY — prompt-injection surface) + Incident response (ENOSPC)
+- **Priority**: P1 (sanitized defense dead at runtime)
+- **Duration**: ~60 minutes (measured, gồm ENOSPC diagnosis)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +3 tests (4967 → **4970**, 341 files, 0 fail)
+
+### REAL BUG #9 (probe-verified before/after) — /prompt dual registration
+- **Finding**: TWO complete /prompt implementations coexisted (prompt-hooks.ts tau SANITIZED; prompt-hook-extension.ts taucode UNSANITIZED). Both register /goal + /prompt; factory.ts registers both on ONE command map; SDK registerCommand = Map.set → **last-write-wins, no error**. Taucode registers LAST → unsanitized copy won; `sanitizePromptArgs` (control-char strip + 10k cap) dead at runtime.
+- **Probe BEFORE**: `\x01` arg → reached `sendUserMessage` verbatim. **Probe AFTER**: stripped, substitution intact.
+- **Diff before consolidating** (Cycle-43 discipline): substitution order IDENTICAL (Positional → AllArgs → Defaults → Slices); sanitization the ONLY behavioral difference. Consolidation: taucode re-exports the sanitized implementation; private inferior copies removed; index.ts stale 'family split' comment corrected.
+- **Integration test (3)**: winning registration sanitizes; both entries register goal+prompt; re-exported functions are the SAME object (a future private copy fails in tests, not production). All 45 taucode tests pass unchanged (none pinned unsanitized behavior — grep-verified).
+- **FOLLOW-UP documented (not fixed — behavior change)**: `deps.parseArgs` in prompt-command.ts is DEAD WIRING — handlePromptCommand splits `/\s+/`; the quote-aware parseCommandArgs never runs → `/prompt review "arg with spaces"` ignores quotes. Wiring = argument-splitting semantics change → separate decision (EVOLUTION).
+
+### Audit closures
+- **ls.ts (token-saver)**: pure string filter, linear regex (no ReDoS), no eval/exec/fs surface — no action.
+- **Exec-surface security audit COMPLETE**: bash_action (C89), sub-tools (C90), http validators (C90), prompt-hooks (C91), ls.ts (C91).
+
+### ENOSPC INCIDENT (environment, resolved)
+- **Symptom**: pre-commit failed — cli.test.ts 16/23 ENOSPC. Diagnosis: `/tmp` tmpfs (1.9G) **100% full** — 345 leaked `jf-session-store-*` fixtures (1.8G) from cli.test.ts + session-store tests across 2 days. afterEach cleanup EXISTS but fails when runs are killed/fail early — ENOSPC cascade is self-amplifying (full → fail → skip cleanup → fuller).
+- **Action (Blast-Radii-Guard-respecting)**: QUARANTINED (mv, reversible — no deletion) to `~/tmp-quarantine-tmpfs-enospc` → /tmp 100% → 6%. cli.test.ts 23/23 after. User may delete the quarantine when convenient.
+- **Follow-up (EVOLUTION)**: root-cause the leak — vitest globalTeardown age-based sweep OR robust afterAll; test-fixture leaks on small /tmp will recur.
+
+### Verify (exit codes)
+- Full suite **4970/4970** (341 files) EXIT=0 · `npm run check` EXIT=0 · `npm run coverage-gate` EXIT=0 · prompt-hooks scoped 98/98 · cli.test.ts 23/23 post-quarantine

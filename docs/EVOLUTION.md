@@ -1605,3 +1605,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Remaining documented exposure**: argv visible in `ps` for http `-u`/headers (local single-user limitation) + read-command trailing-quote fail-closed edge (rare filename shape).
 - **Tests**: 4952 → **4967** (340 files, 0 fail — first sub-tools test file, 15 tests; 2 old assertions re-pinned to the post-fix contract). All gates EXIT=0.
 - **Security posture**: exec surface fully audited (bash_action C89, sub-tools C90, http validators pinned). Proactive candidates left: prompt-hooks/token-saver audit (low impact), chains-decision mutation scheduled-run (user decision), dependency updates (report-only per §2, 7 packages).
+
+---
+
+## Cycle 91 Update (2026-12-31) — prompt-hooks consolidated (REAL BUG #9) + ENOSPC incident resolved
+
+- **Consolidation**: /prompt family had two full implementations; the UNSANITIZED one won last-write-wins registration, killing sanitizePromptArgs at runtime (probe-verified before/after). Taucode entry now re-exports the sanitized implementation; integration test pins the WINNING registration. Exec-surface security audit now COMPLETE (bash_action C89, sub-tools C90, http C90, prompt-hooks C91, ls.ts C91).
+- **ENOSPC incident**: /tmp tmpfs 100% full (345 leaked test fixtures, 1.8G, 2 days) → quarantined reversibly to ~/tmp-quarantine-tmpfs-enospc (/tmp now 6%). Root-cause follow-up: vitest globalTeardown age-based sweep OR robust afterAll — test-fixture leaks WILL recur on small /tmp without it.
+- **Decision needed (user)**: (1) delete the quarantine when convenient; (2) wire quote-aware parseCommandArgs into the /prompt flow? (currently dead wiring — `deps.parseArgs` unused, behavior change); (3) dependency updates (7 packages, report-only per §2); (4) chains-decision mutation scheduled-run (154 mutants).
+- **Tests**: 4967 → **4970** (341 files, 0 fail). All gates EXIT=0.
