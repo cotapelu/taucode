@@ -1481,3 +1481,11 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Coverage trajectory**: branches 94.61% → **95.16%**; first file burned per the per-file doctrine (absolute uncovered branches, not aggregate %): ast-query-match.ts 55.2% → **99.4%** (fa7170d, +56 tests, 2 tautologies strengthened, 3 quirks pinned, 1 arm documented NOT TESTABLE).
 - **Queue (next, by uncovered-branch count)**: dependency-tree-core.ts (53) · session-tool/manager.ts (52) · multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42).
 - **Tests**: 4566 → **4621** (328 files, 0 fail). All gates EXIT=0.
+
+---
+
+## Cycle 77 Update (2026-12-30) — Second coverage file burned: dependency-tree-core.ts
+
+- **Coverage trajectory**: branches 95.16% → **95.59%**; dependency-tree-core.ts 44.8% → **96.9%** (39 tests, 3 unreachable defensive arms documented NOT TESTABLE). Module previously had NO dedicated test file.
+- **Tests**: 4621 → **4660** (329 files, 0 fail). All gates EXIT=0.
+- **Queue (next, by uncovered branches)**: session-tool/manager.ts (52) · multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42).

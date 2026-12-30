@@ -1664,3 +1664,24 @@ dependency-tree-core.ts (53) · session-tool/manager.ts (52) · multi-agent-runt
 
 ### Notes
 - AGENT_PROFILE updated: "a dependency bump can kill a gate silently" — after any test-toolchain version change, run the coverage path explicitly and check artifact mtime.
+
+---
+
+## [2026-12-30 14:05] Cycle 77 — Coverage queue item #2: dependency-tree-core.ts (44.8% → 96.9% branch)
+- **Type**: Test improvement (T) — per-file doctrine, absolute uncovered-branch ranking
+- **Priority**: P2 (top of queue: 53 uncovered branches, module had NO dedicated test file)
+- **Duration**: ~30 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +39 tests (4621 → **4660**, 329 files, 0 fail)
+- **Coverage Delta**: Branches 95.16% → **95.59%**; statements 91.37%, functions 87.86% (coverage-gate EXIT=0, fresh artifact)
+
+### Work
+- Pre-analysis per §16: Export Map (walk, moduleNodeHandlers, parseModule, readAndParseFiles, parseFailure), mock pattern pinned from analyze-ast-io.test.ts (`vi.hoisted` + `vi.mock('../parser-worker.js')`), FS seam kept REAL (tmpdir) to avoid mock drift.
+- 39 tests: walk guards/traversal; full export/import handler family incl. ES2022 StringLiteral export names, wildcard re-exports, default/namespace import mapping, merge semantics; parseModule Error + non-Error wrapping; readAndParseFiles existing/missing/parse-failure/empty; parseFailure extraction + fallbacks.
+- Remaining 3 uncovered arms = unreachable defensive guards, each documented [NOT TESTABLE] inline: `processReimport`'s `!source` (caller checks first), `readAndParseFiles` non-Error catch arm (both throw sites throw Error), `parseFailure`'s `?? ''` (regex group always matches).
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4660/4660** (329 files) EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped suite 39/39 EXIT=0
+
+### Queue (next, by uncovered branches)
+session-tool/manager.ts (52) · multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41)
