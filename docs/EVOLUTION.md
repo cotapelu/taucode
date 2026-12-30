@@ -1524,3 +1524,13 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **New finding tracked (not fixed — needs TUI verification + product call)**: `theme.fg(...).bold()` = deprecated String.prototype.bold → `<b>` HTML tags; 8 files; details in docs/TODO.md.
 - **Tests**: 4777 → **4804** (332 files, 0 fail). All gates EXIT=0.
 - **Queue (next, by uncovered branches)**: analyze-parsing.ts (41) · chains-decision.ts (32) · dependency-tree-graph.ts (19).
+
+---
+
+## Cycle 82 Update (2026-12-31) — Seventh coverage file burned: analyze-parsing.ts + real bug #5
+
+- **Real bug fixed** (runtime-probed): `codebase.analyze` misreported exported declarations — keyword as export name (`'const'`/`'function'`/`'class'`/`'enum'`/`'let'`/`'default'`), symbols missing. 5 additive handlers; shared regex untouched.
+- **Coverage trajectory**: branches 97.26% → **97.39%**; analyze-parsing.ts 69.2% → 77.8% (38 remaining arms unreachable, 5 documented classes; file is dense with type-narrowing `?? ""` guards).
+- **Parser boundaries pinned (non-fixes)**: side-effect imports + ES2020 star-as exports don't match — noted in-file for a future deliberate decision.
+- **Tests**: 4804 → **4840** (333 files, 0 fail). All gates EXIT=0.
+- **Queue (next, by uncovered branches)**: chains-decision.ts (32) · dependency-tree-graph.ts (19) · call-graph-build.ts (13).

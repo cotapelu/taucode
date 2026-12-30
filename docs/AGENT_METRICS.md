@@ -1785,3 +1785,35 @@ todo/manage.ts (42) · analyze-parsing.ts (41) · chains-decision.ts (32)
 
 ### Queue (next, by uncovered branches)
 analyze-parsing.ts (41) · chains-decision.ts (32) · dependency-tree-graph.ts (19)
+
+---
+
+## [2026-12-31 00:30] Cycle 82 — Coverage queue item #7: analyze-parsing.ts + REAL BUG #5 (keyword export names)
+- **Type**: Violation Fix (REAL BUG) + Test improvement (T)
+- **Priority**: P1 (bug: `codebase.analyze` capability misreports the most common export forms) / P2 (coverage)
+- **Duration**: ~45 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +36 tests (4804 → **4840**, 333 files, 0 fail — fix không regression test nào vì không test cũ nào pin hành vi cũ)
+- **Coverage Delta**: Branches 97.26% → **97.39%**; statements 93.36%, functions 89.60% (coverage-gate EXIT=0)
+
+### REAL BUG #5 (runtime-probed qua analyzeContent — production path của capability `codebase.analyze`)
+EXPORT_DECL_REGEX arm `(\w+)` capture **keyword** làm export name cho declaration exports:
+- `export const x = 1` → export `'const'`, symbol MISSING
+- `export function foo` / `export class Bar` / `export enum E` / `export let y` → cùng loại
+- `export default q` → export `'default'` (arm `defaultName` của regex bị shadow vì `(\w+)` match chính chữ 'default' trước)
+
+**Fix (additive, theo pattern handleNamedInterfaceExport có sẵn)**: 5 handler chuyên trách (exported function/class/enum/var + default identifier) chạy trước handleOtherExports trong dispatch; ghi BOTH export name thật VÀ symbol. Không đụng regex dùng chung (đảo thứ tự alternative = rủi ro cho path star/named/default đang đúng). Probe trước/sau: `named:x + variable:x`, `default:q` ✓.
+
+### Parser boundaries (pinned as behaviour, deliberate non-fixes — ghi chú in-file)
+- Side-effect imports (`import './x.css';`) không match IMPORT_DECL_REGEX (regex cần clause + `from`)
+- `export * as ns from './m'` (ES2020 star-as) không match EXPORT_DECL_REGEX
+
+### Work
+- analyze-parsing.test.ts +36 tests: toàn bộ 19 exports, dispatch chains, handleOtherExports arms (star/named-group/alias/empty), processNamedGroup, tryParseImport 3 dạng.
+- 38 arms còn lại [NOT TESTABLE] — 5 classes, mỗi class có cơ chếregex chứng minh: `?? ""` right-arms (capture được regex bảo đảm), defaultName else-if (regex-shadowed), buildImportInfo final return (clause alternation bảo đảm một trong 3 groups). 2 arms không có v8 line attribution đã map bằng branch-id → parent-line.
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4840/4840** (333 files) EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped 36/36
+
+### Queue (next, by uncovered branches)
+chains-decision.ts (32) · dependency-tree-graph.ts (19) · call-graph-build.ts (13)
