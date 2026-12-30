@@ -1568,3 +1568,13 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Pattern đã thành hình** (11 lần lặp): re-measure queue trước khi làm (Cycle-35 lesson) → pre-analysis export/branch map → mock seams tối thiểu (FS thật khi FS là core behaviour) → red-probe trước khi kết luận bug → [NOT TESTABLE] với cơ chế chứng minh cho arm bất khả thi → full gates + docs. Pattern này là playbook cho các đợt coverage sau.
 - **Phase tiếp theo**: coverage queue EMPTY → (§19 proactive) ưu tiên (a) **mutation testing run** đo tỷ lệ killed thực tế (gate 5b đã wire; target ≥70%), (b) re-measure per-file cho đợt burn tiếp (các file 50-70% còn lại), (c) security hardening / performance hunt steps.
 - **Tests**: 4927 → **4932** (337 files, 0 fail). All gates EXIT=0.
+
+---
+
+## Cycle 87 Update (2026-12-31) — Mutation phase: 92.7% killed, 6 blind spots trong các suite vừa burn
+
+- **Kết quả**: gate mở rộng 3 → 5 targets (109 mutants). Baseline 86.2% → **92.7% killed** sau khi fix 6 real blind spots trong chính các suite coverage-burn (??-vs-|| semantics ×4, isMethodBodyExpression, limit-0). 8 survivors còn lại = equivalent mutants đã document cơ chế (redundant triple-check, guard-absorbed, dead branch) → effective 101/101 = 100%.
+- **Bài học generalizable**: (1) mutation gate bắt được **misattribution** mà coverage không thấy (test chỉ nhầm hàm → mutant sống → sửa theo gate); (2) redundant defense-in-depth checks làm mutant become unkillable-by-design — document, không fix; (3) measure-first cho per-push CI cost (491s measured vs 245s estimate — estimate optimistic 2x).
+- **Scheduled-run candidate**: chains-decision.ts (154 mutants, ~690s projected) — điều kiện revisit: CI budget cho nightly tier.
+- **Tests**: 4932 → **4938** (337 files, 0 fail). All gates EXIT=0. Mutation gate EXIT=0 (92.7% ≥ 70%).
+- **Phase tiếp theo**: coverage queue EMPTY + mutation phase DONE → proactive steps còn lại (§19): security hardening, performance hunt, dependency audit, code smell scan. Hoặc chờ user chỉ định.

@@ -1925,3 +1925,39 @@ Coverage queue EMPTY. Options theo §19 proactive: (a) mutation testing run (gat
 
 ### Verify (exit codes)
 - `npm run check` EXIT=0 · full suite **4932/4932** (337 files) EXIT=0 · `npm run coverage-gate` EXIT=0
+
+---
+
+## [2026-12-31 04:30] Cycle 87 — Mutation testing phase: 5 targets, 92.7% killed, 6 real blind spots found & fixed
+- **Type**: Test quality verification (§16 mutation target ≥70% killed) — phase sau coverage burn
+- **Priority**: P1 (đo lường năng lực phát hiện lỗi của 366 test vừa viết)
+- **Duration**: ~60 minutes (measured, gồm 4 gate runs)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +6 mutation-kill tests (4932 → **4938**, 337 files, 0 fail)
+
+### Detect (measure-first, Cycle-41 discipline)
+- Baseline gate (3 targets): 51/52 killed (98.1%) — 1 survivor `mutex comparison@75`.
+- Mutant counts probe (gate's own visitor) cho 6 ứng viên product: chains-decision 154 (~690s projected), analyze-parsing 137, todo/manage 58, ast-query-match 39, dependency-tree-graph 18, call-graph-build 4.
+- Chọn 2 targets per-push (dependency-tree-graph + ast-query-match) theo value-density; chains-decision → EVOLUTION scheduled-run candidate (số đo kèm điều kiện revisit).
+
+### Improve — 6 REAL blind spots (mỗi cái một test kill, verify bằng gate re-run)
+1. `??` vs `||` trên **empty-string name** (matchFunction/matchClass) — `'' ?? '<anonymous>'` giữ `''`; `||` thay bằng `<anonymous>`.
+2. **Nameless match info + name filter** (general path) — `||` swap trên && đầu sẽ drop record.
+3. **export-NAMED declaration + MATCHING filter** (L228) — tests cũ chỉ cover mismatch.
+4. **export-DEFAULT + MATCHING filter** (L254) — gate bắt được misattribution: test đầu chỉ nhầm函数 (named thay vì default) → mutant sống → sửa → chết.
+5. **Non-function node dưới MethodDefinition parent** (isMethodBodyExpression) — `||` swap skip mọi node.
+6. **limit: 0** — `0 ?? DEFAULT` → 0 (abort ngay trên Program ROOT — check chạy sau MỌI node kể cả không match); `||` → DEFAULT → collect hết. Red run sửa 1 trace sai của tôi ("record first then abort" → thực tế "abort on root").
+
+### 8 survivors = EQUIVALENT mutants (documented, không "fix" bằng theater test)
+- mutex@75: `if (next)` guard absorb (contrast: @88 trong unlock() KILLED vì skip else `locked=false`).
+- dt-graph@92/108/123: **MAX_CYCLES triple-check冗余** — single swap absorb bởi 2 check còn lại (defense-in-depth pattern làm mutation testing nhìn thấy).
+- dt-graph@103: dead branch (`onStack ⇒ indexOf ≥ 0`) — `-1`→`-2` unobservable.
+- aqm@151/238/300: operand type không có falsy-non-nullish value (array map values, array specifiers, line NaN unreachable).
+- **Effective kill rate: 101/101 = 100%** (loại equivalents).
+
+### Cost (measured, ghi vào ci.yml + script comments theo Cycle-41 discipline)
+- 109 mutants, **491s wall** (~4.5s/mutant incl. vitest startup — estimate 1.5s/mutant ban đầu là optimistic).
+- Numbers cũ (100s/244s) đánh dấu history; chains-decision 154 mutants ~690s projected → nightly candidate.
+
+### Verify (exit codes)
+- Mutation gate EXIT=0 (92.7% ≥ 70%) · `npm run check` EXIT=0 · full suite **4938/4938** (337 files) EXIT=0 · scoped aqm 75/75
