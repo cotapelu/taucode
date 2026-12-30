@@ -26,8 +26,16 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
   SessionManager: { inMemory: sdkMocks.inMemory },
 }));
 
-const childToolsMocks = vi.hoisted(() => ({ setCurrentChildId: vi.fn() }));
-vi.mock('../child-tools.js', () => ({ setCurrentChildId: childToolsMocks.setCurrentChildId }));
+const childToolsMocks = vi.hoisted(() => ({
+  setCurrentChildId: vi.fn(),
+  // Distinctive sentinel so the spawn test can prove the wiring passes the
+  // per-child bound definitions through to the SDK factory (Cycle 93).
+  buildChildToolDefinitions: vi.fn(() => [{ name: 'bound-child-tool' }] as never),
+}));
+vi.mock('../child-tools.js', () => ({
+  setCurrentChildId: childToolsMocks.setCurrentChildId,
+  buildChildToolDefinitions: childToolsMocks.buildChildToolDefinitions,
+}));
 
 const busMocks = vi.hoisted(() => {
   const handlers: Array<(msg: unknown) => void> = [];
@@ -115,6 +123,14 @@ describe('spawnChild — guards and wiring', () => {
     expect(instance?.status).toBe('running');
     expect(instance?.config.mission).toBe('analyse the repo');
     expect(childToolsMocks.setCurrentChildId).toHaveBeenCalledWith(childId);
+    // Cycle 93 wiring: the child session must receive the advertised child
+    // tools with THIS child's id bound (previously customTools was never
+    // passed — the child->parent channel the prompt advertises was dead).
+    expect(childToolsMocks.buildChildToolDefinitions).toHaveBeenCalledWith(childId);
+    const factoryOpts = sdkMocks.createAgentSessionFromServices.mock.calls[0]?.[0] as
+      | { customTools?: unknown }
+      | undefined;
+    expect(factoryOpts?.customTools).toEqual([{ name: 'bound-child-tool' }]);
     await untilPromptCalled(session);
     const promptText = session.prompt.mock.calls[0][0] as string;
     expect(promptText).toContain('Mission: analyse the repo');

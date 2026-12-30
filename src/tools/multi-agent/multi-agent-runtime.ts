@@ -8,7 +8,7 @@ import {
   type SessionStartEvent,
 } from '@earendil-works/pi-coding-agent';
 import { messageBus } from './message-bus.js';
-import { setCurrentChildId } from './child-tools.js';
+import { setCurrentChildId, buildChildToolDefinitions } from './child-tools.js';
 import type {
   ChildConfig,
   ChildInfo,
@@ -91,7 +91,7 @@ export class MultiAgentRuntime {
     config: ChildConfig,
   ): Promise<ChildInstance> {
     const childSessionManager = SessionManager.inMemory(services.cwd);
-    const childFactory = this.buildChildFactory(services, childSessionManager);
+    const childFactory = this.buildChildFactory(services, childSessionManager, config.id);
 
     const runtime = await createAgentSessionRuntime(childFactory, {
       cwd: services.cwd,
@@ -120,6 +120,7 @@ export class MultiAgentRuntime {
   private buildChildFactory(
     services: NonNullable<ParentConfig['services']>,
     childSessionManager: SessionManager,
+    childId: string,
   ): () => Promise<CreateAgentSessionRuntimeResult> {
     const sessionStartEvent: SessionStartEvent = {
       type: 'session_start',
@@ -131,6 +132,11 @@ export class MultiAgentRuntime {
         services,
         sessionManager: childSessionManager,
         sessionStartEvent,
+        // Cycle 93: register the advertised child->parent tools with the
+        // child id BOUND in each execute closure. Previously these functions
+        // were never registered (the channel the child prompt advertises was
+        // dead) and the global-pointer identity raced under concurrent children.
+        customTools: buildChildToolDefinitions(childId),
       });
       return buildChildRuntimeResult(result, services);
     };
@@ -156,6 +162,9 @@ export class MultiAgentRuntime {
     instance: ChildInstance,
     payload: { mission: string; context: Record<string, unknown>; tools: string[] },
   ): Promise<void> {
+    // Legacy pointer: kept for the pointer-based childTools contract (and any
+    // existing reader of getCurrentChildId). The registered tool DEFINITIONS
+    // (customTools above) bind the id at construction and do NOT read this.
     setCurrentChildId(instance.config.id);
 
     const findingUnsub = this.registerFindingListener(instance);
