@@ -1685,3 +1685,27 @@ dependency-tree-core.ts (53) · session-tool/manager.ts (52) · multi-agent-runt
 
 ### Queue (next, by uncovered branches)
 session-tool/manager.ts (52) · multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41)
+
+---
+
+## [2026-12-30 14:45] Cycle 78 — Coverage queue item #3: session-tool/manager.ts (49% → 93.5%) + 2 REAL BUGS
+- **Type**: Test improvement (T) + Violation Fix (2 production bugs found by red tests)
+- **Priority**: P1 (bugs) / P2 (coverage)
+- **Duration**: ~50 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +27 tests (4660 → **4687**, 330 files, 0 fail)
+- **Coverage Delta**: Branches 95.59% → **96.20%**; statements 91.75%, functions 88.21% (coverage-gate EXIT=0)
+
+### REAL BUGS (both found by Red probe, both fixed Green, both regression-pinned)
+1. **navigateTree fallback type confusion** (MEDIUM): catch path called `switchTo(entry.sessionFile)` — a FILE PATH — but switchTo/registry resolve by GENERATED session ID. Every known-target fallback rejected `Session not found: <path>`; the graceful `{cancelled:false}` only ran for UNKNOWN targets (inverted intent). Fix: `fallbackSwitchToEntry()` — findByFilePath → meta.id → switchTo; already-active = success.
+2. **dispose(root, true) on a fresh manager** (MEDIUM): root active + no children → `deactivateIfNeeded` "switched to parent" = switched to itself → threw `Already active on session`, contradicting the guard's own message "Set disposeRuntime=true if intended". The existing test only passed because it created a child first (child active). Fix: root target skips deactivation (runtime+registry torn down right after).
+
+### Work
+- manager-delegation.test.ts (26 tests): regressions + option shims (fork/switchSessionExtended/newSessionExtended), model fallback/throw/persist, cycleModel default+null, thinking/messaging/export flag mapping, getSessionHeader null arm, getLeafEntry coercion, constructor nullish-sessionFile.
+- Remaining 7 uncovered arms in manager.ts: ALL unreachable defensive code (rootSessionId always assigned in constructor; mostRecentChild guard shadowed by caller) — documented, not forced.
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4687/4687** (330 files) EXIT=0 · `npm run coverage-gate` EXIT=0 · session-tool suite 411/411
+
+### Queue (next, by uncovered branches)
+multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41)

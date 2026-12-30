@@ -1489,3 +1489,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Coverage trajectory**: branches 95.16% → **95.59%**; dependency-tree-core.ts 44.8% → **96.9%** (39 tests, 3 unreachable defensive arms documented NOT TESTABLE). Module previously had NO dedicated test file.
 - **Tests**: 4621 → **4660** (329 files, 0 fail). All gates EXIT=0.
 - **Queue (next, by uncovered branches)**: session-tool/manager.ts (52) · multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42).
+
+---
+
+## Cycle 78 Update (2026-12-30) — Third coverage file burned + 2 real session-tool bugs
+
+- **Real bugs fixed** (found by red tests, regression-pinned): navigateTree fallback passed filePath to id-resolving switchTo (known-target fallbacks rejected instead of degrading); dispose(root, true) on a fresh manager threw 'Already active' (root has no parent to switch to). Both in session-tool/manager.ts.
+- **Coverage trajectory**: branches 95.59% → **96.20%**; manager.ts 49% → **93.5%** (7 remaining arms unreachable defensive code, documented).
+- **Tests**: 4660 → **4687** (330 files, 0 fail). All gates EXIT=0.
+- **Queue (next, by uncovered branches)**: multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42).
