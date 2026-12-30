@@ -1842,3 +1842,25 @@ regex2 ⊆ regex1 (isAdvanceable dead duplicate) · isValidQuotaWindow numeric g
 
 ### Queue (next, by uncovered branches)
 dependency-tree-graph.ts (19) · call-graph-build.ts (13) · ast_query.ts (10)
+
+---
+
+## [2026-12-31 02:15] Cycle 84 — Coverage queue item #9: dependency-tree-graph.ts (58.7% → 93.5% branch)
+- **Type**: Test improvement (T) — per-file doctrine
+- **Priority**: P2 (19 uncovered branches @ 58.7%)
+- **Duration**: ~30 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +29 tests (4880 → **4909**, 335 files, 0 fail)
+- **Coverage Delta**: Branches 97.39% → **97.51%**; statements 93.37% → 93.57%, functions 89.60% → 89.71% (coverage-gate EXIT=0)
+
+### Work
+- dependency-tree-graph.test.ts +29 tests — pure graph algorithms, không mock: createNodes/resolveImports (linking, incoming, absent-node, unresolvable specifier, target ngoài graph, non-relative skip), detectCycles (2-cycle/self-cycle/DAG/single-recording/cross-edge-to-completed-node/absent-node import), **MAX_CYCLES cap với fixture 99-pairs + hub fire CẢ HAI cap arms khả đạt** (mid-explore break + loop-head break), deduplicateCycles (rotation collapse), bfs (transitive/falsy entry/ghost start/diamond), computeReachable (no/empty/ghosts), filters + toReportNode + buildGraph e2e.
+
+### Remaining 3 arms — [NOT TESTABLE] cơ chế chứng minh
+`!toNode` (bị gate bởi `nodes.has` 2 dòng trên) · `recordCycle start === -1` (onStack ⇒ in stack — push/pop lockstep) · dfs entry cap (cả 2 callers re-check đồng bộ trước mỗi call — redundant).
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4909/4909** (335 files) EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped 29/29
+
+### Queue (next, by uncovered branches)
+call-graph-build.ts (13) · ast_query.ts (10) · analyze-ast-handlers.ts (— re-measure needed)

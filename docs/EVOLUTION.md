@@ -1543,3 +1543,11 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Repo gotcha logged** (metrics): scored chain picks only run on `reason: 'user'` — tests omitting reason silently exercise the state carry-over path. Probe before blaming product code.
 - **Tests**: 4840 → **4880** (334 files, 0 fail). All gates EXIT=0.
 - **Queue (next, by uncovered branches)**: dependency-tree-graph.ts (19) · call-graph-build.ts (13) · ast_query.ts (10).
+
+---
+
+## Cycle 84 Update (2026-12-31) — Ninth coverage file burned: dependency-tree-graph.ts
+
+- **Coverage trajectory**: branches 97.39% → **97.51%**; dependency-tree-graph.ts 58.7% → **93.5%** (29 tests; 3 remaining arms NOT TESTABLE with proven mechanisms; MAX_CYCLES cap fired on both reachable arms via hub fixture).
+- **Tests**: 4880 → **4909** (335 files, 0 fail). All gates EXIT=0.
+- **Queue (next, by uncovered branches)**: call-graph-build.ts (13) · ast_query.ts (10) — queue đang cạn; các mục còn lại <20 arms, nhiều arm defensive. Sau khi hết queue → chuyển sang proactive analysis (10 bước §19) hoặc mutation testing (target ≥70% killed, gate 5b đã wire).
