@@ -112,6 +112,68 @@ export function handleNamedInterfaceExport(_lineNum: number, line: string, expor
   return false;
 }
 
+/**
+ * `export function foo()` / `export async function foo()` — records the export
+ * AND the symbol. Without these handlers EXPORT_DECL_REGEX's `(\w+)` arm
+ * captured the KEYWORD ('function'/'class'/'enum'/'const'/'let'/'var') as the
+ * export name and no symbol was recorded (fixed 2026-12-31, red-probed via
+ * analyzeContent).
+ */
+export function handleExportedFunctionExport(_lineNum: number, line: string, exports: ExportInfo[], symbols: SymbolDef[]): boolean {
+  const m = line.match(/^\s*export\s+(?:async\s+)?function\s+(\w+)\s*\(/);
+  if (m) {
+    symbols.push({ name: m[1] ?? "", kind: "function", line: _lineNum });
+    exports.push({ type: "named", name: m[1] ?? "" });
+    return true;
+  }
+  return false;
+}
+
+export function handleExportedClassExport(_lineNum: number, line: string, exports: ExportInfo[], symbols: SymbolDef[]): boolean {
+  const m = line.match(/^\s*export\s+class\s+(\w+)/);
+  if (m) {
+    symbols.push({ name: m[1] ?? "", kind: "class", line: _lineNum });
+    exports.push({ type: "named", name: m[1] ?? "" });
+    return true;
+  }
+  return false;
+}
+
+export function handleExportedEnumExport(_lineNum: number, line: string, exports: ExportInfo[], symbols: SymbolDef[]): boolean {
+  const m = line.match(/^\s*export\s+enum\s+(\w+)/);
+  if (m) {
+    symbols.push({ name: m[1] ?? "", kind: "enum", line: _lineNum });
+    exports.push({ type: "named", name: m[1] ?? "" });
+    return true;
+  }
+  return false;
+}
+
+export function handleExportedVarExport(_lineNum: number, line: string, exports: ExportInfo[], symbols: SymbolDef[]): boolean {
+  const m = line.match(/^\s*export\s+(?:const|let|var)\s+(\w+)\s*[=;]/);
+  if (m) {
+    symbols.push({ name: m[1] ?? "", kind: "variable", line: _lineNum });
+    exports.push({ type: "named", name: m[1] ?? "" });
+    return true;
+  }
+  return false;
+}
+
+/**
+ * `export default identifier;` — a bare-identifier default re-export.
+ * EXPORT_DECL_REGEX's `default\s+(\w+)` arm is shadowed by its `(\w+)`
+ * alternative (which captures 'default' itself), so this handler runs before
+ * handleOtherExports in the dispatch chain.
+ */
+export function handleDefaultIdentifierExport(_lineNum: number, line: string, exports: ExportInfo[], _symbols: SymbolDef[]): boolean {
+  const m = line.match(/^\s*export\s+default\s+(\w+)\s*;?\s*$/);
+  if (m) {
+    exports.push({ type: "default", name: m[1] ?? "" });
+    return true;
+  }
+  return false;
+}
+
 export function handleOtherExports(_lineNum: number, line: string, exports: ExportInfo[], _symbols: SymbolDef[]): boolean {
   const exportMatch = line.match(EXPORT_DECL_REGEX);
   if (!exportMatch) return false;
@@ -204,6 +266,11 @@ export function tryParseExport(_lineNum: number, line: string, exports: ExportIn
   if (handleDefaultVarExport(_lineNum, line, exports, symbols)) return true;
   if (handleNamedTypeExport(_lineNum, line, exports, symbols)) return true;
   if (handleNamedInterfaceExport(_lineNum, line, exports, symbols)) return true;
+  if (handleExportedFunctionExport(_lineNum, line, exports, symbols)) return true;
+  if (handleExportedClassExport(_lineNum, line, exports, symbols)) return true;
+  if (handleExportedEnumExport(_lineNum, line, exports, symbols)) return true;
+  if (handleExportedVarExport(_lineNum, line, exports, symbols)) return true;
+  if (handleDefaultIdentifierExport(_lineNum, line, exports, symbols)) return true;
   if (handleOtherExports(_lineNum, line, exports, symbols)) return true;
   return false;
 }
