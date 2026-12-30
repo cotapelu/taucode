@@ -1709,3 +1709,29 @@ session-tool/manager.ts (52) · multi-agent-runtime.ts (50) · plugin-loader.ts 
 
 ### Queue (next, by uncovered branches)
 multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41)
+
+---
+
+## [2026-12-30 15:20] Cycle 79 — Coverage queue item #4: multi-agent-runtime.ts (35.1% → 93.5% branch)
+- **Type**: Test improvement (T) — per-file doctrine
+- **Priority**: P2 (50 uncovered branches; class had NO dedicated test file — existing suites cover tool layer + bus only)
+- **Duration**: ~40 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +34 tests (4687 → **4721**, 331 files, 0 fail)
+- **Coverage Delta**: Branches 96.20% → **96.66%**; statements 92.20%, functions 88.67% (coverage-gate EXIT=0)
+
+### Work
+- Mocked seams: SDK factory trio (createAgentSessionRuntime/createAgentSessionFromServices/SessionManager.inMemory), setCurrentChildId, message bus (bus has its OWN suite — fake here for determinism).
+- 34 tests: spawn guards/counter/prompt payload; sendToChild dispatch; agent_end handling (extraction, null → '(no output)', last-assistant, non-agent_end ignored); failure paths (Error/non-Error, 10s timeout via fake timers + advanceTimersByTimeAsync); getChild/listChildren (both comparator arms via tie test); terminateChild (dispose rejection swallowed); takeChildResult drain; findings plumbing; modelFallbackMessage conditional.
+
+### DOCUMENTED LIMITATION (pinned, not fixed)
+A subscribe-time SYNCHRONOUS replay throws a TDZ on `unsubscribe` (the callback references the const still being initialized) → child lands in 'error'. SDK sessions emit asynchronously; no production shape reaches it. Fixing the closure order for a non-existent session shape = speculative (§ simplicity). Pinned so any ordering change is deliberate.
+
+### Remaining 5 arms — all [NOT TESTABLE] with in-file evidence
+startedAt always set by createChildInstance · listChildren map key = config.id · takeChildResult fallback needs nullish output buildChildResult never produces · clearTimer falsy arm blocked by the same TDZ.
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4721/4721** (331 files) EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped 34/34
+
+### Queue (next, by uncovered branches)
+plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41)

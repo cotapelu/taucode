@@ -1498,3 +1498,11 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Coverage trajectory**: branches 95.59% → **96.20%**; manager.ts 49% → **93.5%** (7 remaining arms unreachable defensive code, documented).
 - **Tests**: 4660 → **4687** (330 files, 0 fail). All gates EXIT=0.
 - **Queue (next, by uncovered branches)**: multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42).
+
+---
+
+## Cycle 79 Update (2026-12-30) — Fourth coverage file burned: multi-agent-runtime.ts
+
+- **Coverage trajectory**: branches 96.20% → **96.66%**; multi-agent-runtime.ts 35.1% → **93.5%** (34 tests; 5 remaining arms unreachable by construction, evidence in-file; 1 documented limitation pinned — TDZ on subscribe-time replay).
+- **Tests**: 4687 → **4721** (331 files, 0 fail). All gates EXIT=0.
+- **Queue (next, by uncovered branches)**: plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41).
