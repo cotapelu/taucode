@@ -1735,3 +1735,27 @@ startedAt always set by createChildInstance · listChildren map key = config.id 
 
 ### Queue (next, by uncovered branches)
 plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41)
+
+---
+
+## [2026-12-30 16:00] Cycle 80 — Coverage queue item #5: plugin-loader.ts (57.3% → 90.9% branch)
+- **Type**: Test improvement (T) — per-file doctrine
+- **Priority**: P2 (47 uncovered branches; loader had NO dedicated test file)
+- **Duration**: ~40 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +56 tests (4721 → **4777**, 332 files, 0 fail)
+- **Coverage Delta**: Branches 96.66% → **96.92%**; statements 92.70%, functions 89.23% (coverage-gate EXIT=0)
+
+### Work
+- REAL tmpdir plugin fixtures + REAL registry (reset seam) + dynamic import — mocking the FS would prove nothing for a loader whose core behaviour IS the FS. Fake timers only for timer-counting arms.
+- Coverage: constructor defaults (incl. noop callbacks actually INVOKED — previously stored-but-never-called in every test), loadAll lifecycle (cache/concurrent-share/promise-drop+retry/error-collection), waitForLoad (3 arms), manifest validation matrix, capability modules (named/default execute, renderer present/missing/throwing/default-export), execute-handler details tagging + failure conversion, plugin lifecycle (reload/unload/double/duplicate/unloadAll), watch internals driven directly (dispatch/debounce/backoff/give-up/per-pluginId clearing/handle cleanup).
+- 3 test-side bugs found by red runs and fixed (manifest id not following folder ×3 sites; scheduleReload debounce is per-pluginId, not global).
+
+### Remaining 10 arms — [NOT TESTABLE] documented in-file
+2× String(err) arm (every downstream throw site produces Error instances) + 8× fs.watch-listener arms (OS/scheduler-dependent delivery; the debounce/reload paths they feed ARE covered).
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4777/4777** (332 files) EXIT=0 · `npm run coverage-gate` EXIT=0 · scoped 56/56
+
+### Queue (next, by uncovered branches)
+todo/manage.ts (42) · analyze-parsing.ts (41) · chains-decision.ts (32)

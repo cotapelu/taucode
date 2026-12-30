@@ -1506,3 +1506,11 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Coverage trajectory**: branches 96.20% → **96.66%**; multi-agent-runtime.ts 35.1% → **93.5%** (34 tests; 5 remaining arms unreachable by construction, evidence in-file; 1 documented limitation pinned — TDZ on subscribe-time replay).
 - **Tests**: 4687 → **4721** (331 files, 0 fail). All gates EXIT=0.
 - **Queue (next, by uncovered branches)**: plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41).
+
+---
+
+## Cycle 80 Update (2026-12-30) — Fifth coverage file burned: plugin-loader.ts
+
+- **Coverage trajectory**: branches 96.66% → **96.92%**; plugin-loader.ts 57.3% → **90.9%** (56 tests, REAL tmpdir fixtures; 10 remaining arms NOT TESTABLE with in-file evidence: 2 unreachable String(err) arms + 8 fs.watch-listener arms).
+- **Tests**: 4721 → **4777** (332 files, 0 fail). All gates EXIT=0.
+- **Queue (next, by uncovered branches)**: todo/manage.ts (42) · analyze-parsing.ts (41) · chains-decision.ts (32).
