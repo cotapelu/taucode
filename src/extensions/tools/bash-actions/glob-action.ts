@@ -18,17 +18,30 @@ export const schema = Type.Object({
   }))
 })
 
-const escapeSingleQuotes = (s: string): string => s.replace(/'/g, "'\\''");
+/**
+ * Single-quote a value for the OUTER shell layer: everything literal except
+ * embedded quotes, which use the '\'' close-escape-reopen idiom.
+ */
+const shellQuote = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
 
 export const buildCommand = (args: Record<string, unknown>): string => {
   const basePath = (args['path'] as string) || '.';
   const pattern = args['pattern'] as string;
-  
-  // Use bash with globstar for ** support
-  // nullglob: if no matches, return empty string (not pattern literal)
-  const safeBasePath = escapeSingleQuotes(JSON.stringify(basePath));
-  const safePattern = escapeSingleQuotes(JSON.stringify(pattern));
-  return `bash -c 'shopt -s globstar nullglob; echo ${safeBasePath}/${safePattern}'`;
+
+  // The target travels as a POSITIONAL PARAMETER ($1), never as script text.
+  // Two defects this fixes (both runtime-probed, Cycle 89):
+  //  1. INJECTION — the old form interpolated JSON.stringify'd values inside
+  //     bash DOUBLE quotes, which do not escape $ or backticks: a pattern of
+  //     '$(touch /tmp/pwned)' EXECUTED. Expansion results are not rescanned
+  //     for $()/backticks, so `echo $1` keeps the value inert.
+  //  2. FUNCTIONAL — the old double quotes also SUPPRESSED glob expansion:
+  //     `echo "src/**/*.ts"` printed the pattern literally; the action never
+  //     listed a file. The unquoted `echo $1` lets globstar expand and
+  //     nullglob drop no-match patterns — the documented contract.
+  // Trade-off (documented): unquoted $1 word-splits patterns containing
+  // spaces; glob patterns with spaces are not a supported shape.
+  const target = `${basePath}/${pattern}`;
+  return `bash -c 'shopt -s globstar nullglob; echo $1' _ ${shellQuote(target)}`;
 };
 
 // ==================== OPTIONAL RENDERER ====================
