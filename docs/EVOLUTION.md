@@ -1534,3 +1534,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Parser boundaries pinned (non-fixes)**: side-effect imports + ES2020 star-as exports don't match — noted in-file for a future deliberate decision.
 - **Tests**: 4804 → **4840** (333 files, 0 fail). All gates EXIT=0.
 - **Queue (next, by uncovered branches)**: chains-decision.ts (32) · dependency-tree-graph.ts (19) · call-graph-build.ts (13).
+
+---
+
+## Cycle 83 Update (2026-12-31) — Eighth coverage file burned: chains-decision.ts
+
+- **Coverage trajectory**: chains-decision.ts 84.8% → **94.8%** (40 tests; 11 remaining arms NOT TESTABLE with proven mechanisms). Aggregate branch stable 97.39%.
+- **Repo gotcha logged** (metrics): scored chain picks only run on `reason: 'user'` — tests omitting reason silently exercise the state carry-over path. Probe before blaming product code.
+- **Tests**: 4840 → **4880** (334 files, 0 fail). All gates EXIT=0.
+- **Queue (next, by uncovered branches)**: dependency-tree-graph.ts (19) · call-graph-build.ts (13) · ast_query.ts (10).

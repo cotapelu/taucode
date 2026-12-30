@@ -1817,3 +1817,28 @@ EXPORT_DECL_REGEX arm `(\w+)` capture **keyword** làm export name cho declarati
 
 ### Queue (next, by uncovered branches)
 chains-decision.ts (32) · dependency-tree-graph.ts (19) · call-graph-build.ts (13)
+
+---
+
+## [2026-12-31 01:30] Cycle 83 — Coverage queue item #8: chains-decision.ts (84.8% → 94.8% branch)
+- **Type**: Test improvement (T) — per-file doctrine
+- **Priority**: P2 (32 uncovered branches @ 84.8%)
+- **Duration**: ~45 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +40 tests (4840 → **4880**, 334 files, 0 fail)
+- **Coverage Delta**: chains-decision.ts 84.8% → **94.8%** (32 → 11 uncovered); aggregate branches stable at **97.39%** (file weight nhỏ), statements 93.36% → 93.37% (coverage-gate EXIT=0)
+
+### Work
+- chains-decision.test.ts +40 tests: ?? nullish-arm inventory (previous/failed address provider-less + id-less), quota staleness/future/status/windows-shape via observable link exclusion, usage + pace comparators (ascending, null-pace, past-reset, left-has), exhausted sorting + all-exhausted fallback, index nullish/NaN/negative wrap, dead-pick recording (first ?? 0 + increment), lastAnswerIn walk-back, continuation fall-through, clearFailureStreak + walk-budget.
+- **2 test-side bugs found by red runs** (product đúng, test sai — ghi lại để không lặp):
+  1. Scored picks (smart/usage/pace) CHỈ chạy khi `reason: 'user'` — thiếu reason → state carry-over path → mọi assert quota/usage âm thầm sai đường. Probe runtime trước khi kết luận "code bug".
+  2. `exhaustedQuota({ checkedAt })` — helper không nhận tham số → override bị bỏ qua im lặng → quota hoá FRESH. Helper phải nhận `over` hoặc test phải dùng quota() trực tiếp.
+
+### Remaining 11 arms — [NOT TESTABLE] cơ chế đã chứng minh
+regex2 ⊆ regex1 (isAdvanceable dead duplicate) · isValidQuotaWindow numeric gate (×3) · filter-before-sort (×3) · isQuotaUsable gate · bare-state init gate (walks/failures ?? — missing JSON key không overwrite bare value).
+
+### Verify (exit codes)
+- Full suite **4880/4880** (334 files) EXIT=0 · `npm run coverage-gate` EXIT=0 (stmts 93.37 / branch 97.39 / funcs 89.60) · scoped 3-file 129/129
+
+### Queue (next, by uncovered branches)
+dependency-tree-graph.ts (19) · call-graph-build.ts (13) · ast_query.ts (10)
