@@ -1637,3 +1637,30 @@
 ### Notes
 - Cycle 74's "vite-plus high severity, tracked separately" is now CLOSED
 - `custom-models.generated.ts` build churn left uncommitted per repo rule (§28.1)
+
+---
+
+## [2026-12-30 13:40] Cycle 76 — Coverage gate repair (vitest 5.1.2 pin) + first per-file coverage task (ast-query-match 55.2%→99.4%)
+- **Type**: Violation Fix (TESTING — gate dead) + Test improvement (T)
+- **Priority**: P1 (gate integrity) → P2 (coverage debt, top by absolute uncovered branches)
+- **Duration**: ~50 minutes (measured)
+- **Status**: ✅ Completed — all gates exit 0
+- **Test Delta**: +56 tests (4566 → **4621**, 328 files, 0 fail)
+- **Coverage Delta**: Branches 94.61% → **95.16%**; statements 91.08%, functions 87.70% (coverage-gate EXIT=0, fresh artifact)
+
+### Detect
+1. **Coverage gate was DEAD after Cycle 75's vite-plus bump**: vite-plus 1.12.0 bundles vitest@5.1.2 (nested) while @vitest/coverage-v8 was pinned 5.1.1 → `vp test --coverage` died at startup (assertCoverageProviderVersionMatch, EXIT=1) while plain `vp test run` stayed green. `coverage-gate` would then read the PREVIOUS run's coverage-final.json — stale data masquerading as a verdict.
+2. Per-file scan (279 non-test files, 1456 uncovered branches total) — worst by absolute uncovered branches: ast-query-match.ts (78, 55.2%), dependency-tree-core.ts (53, 44.8%), session-tool/manager.ts (52, 49%), multi-agent-runtime.ts (50, 35.1%), plugin-loader.ts (47, 57.3%), todo/manage.ts (42, 36.4%).
+
+### Improve
+1. Pinned `vitest` + `@vitest/coverage-v8` to 5.1.2 (commit 88c9d1b) — coverage path verified EXIT=0 with regenerated artifact.
+2. ast-query-match.ts: +56 tests over the record* matcher family, defensive matcher arms, toMatch shape, visitor abort/default-limit, end-to-end parent filters. Strengthened 2 tautological assertions (Test Theater, §16). Pinned 3 product quirks (nameless anonymous specifier; 'symbol' excludes methods; arrows match no kind; invalid-regex exact-match fallback). Remaining 1 arm documented [NOT TESTABLE] (defensive guard unreachable by construction). Result: **55.2% → 99.4% branch** (commit fa7170d).
+
+### Verify (exit codes)
+- `npm run check` EXIT=0 · full suite **4621/4621** EXIT=0 · `npm run coverage-gate` EXIT=0 (stmts 91.08 / branch 95.16 / funcs 87.70) · scoped suite 69/69
+
+### Queue input (next cycles, by absolute uncovered branches)
+dependency-tree-core.ts (53) · session-tool/manager.ts (52) · multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42) · analyze-parsing.ts (41)
+
+### Notes
+- AGENT_PROFILE updated: "a dependency bump can kill a gate silently" — after any test-toolchain version change, run the coverage path explicitly and check artifact mtime.

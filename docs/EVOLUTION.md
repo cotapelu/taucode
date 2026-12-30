@@ -1472,3 +1472,12 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Side effect captured**: vite-plus upgrade brought a stricter oxlint (`no-meaningless-void-operator`) → 5 no-op `void x;` statements removed/renamed; `vp check` back to EXIT=0 with 0 warnings.
 - **Verification**: check 0/0 · test 4566/4566 (328 files, unchanged from baseline) · build · artifact-verify (226 chunks) · quality-budget 0 · architecture 0 errors — all EXIT=0. Commit `d7ee804`.
 - **Next focus**: queue per §20.2 profile (Medium risk, Medium size, Cloud, Small team → Tier 1+2): P3 refactors (command-registry.ts, catalog.ts, cli.ts, task-manager.ts, memory-tool.ts) remain the largest open items; no CRITICAL/HIGH violations outstanding.
+
+---
+
+## Cycle 76 Update (2026-12-30) — Coverage gate resurrected + first per-file coverage burn
+
+- **Gate integrity**: Cycle 75's vite-plus 1.12.0 bump had silently killed `vp test --coverage` (vitest 5.1.2 nested vs coverage-v8 5.1.1 pinned). Fixed by pinning both to 5.1.2 (88c9d1b); coverage-gate now runs on a fresh artifact. Lesson logged in AGENT_PROFILE.
+- **Coverage trajectory**: branches 94.61% → **95.16%**; first file burned per the per-file doctrine (absolute uncovered branches, not aggregate %): ast-query-match.ts 55.2% → **99.4%** (fa7170d, +56 tests, 2 tautologies strengthened, 3 quirks pinned, 1 arm documented NOT TESTABLE).
+- **Queue (next, by uncovered-branch count)**: dependency-tree-core.ts (53) · session-tool/manager.ts (52) · multi-agent-runtime.ts (50) · plugin-loader.ts (47) · todo/manage.ts (42).
+- **Tests**: 4566 → **4621** (328 files, 0 fail). All gates EXIT=0.
