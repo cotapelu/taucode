@@ -2224,3 +2224,27 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 ### Verify (exit codes)
 - scoped router 13/13 EXIT=0 · full suite **4982/4982** EXIT=0 · coverage run EXIT=0 (branches 87.1% raw / gate metric unchanged ≥80%)
 - No production code touched this cycle (tests + docs only) → typecheck/lint trivially unaffected (suite includes tsrs via npm test; direct vitest run used for speed — husky pre-commit will run the full gate on next commit)
+
+---
+
+## [2027-01-01 07:40] Cycle 100 — analyze-ast-handlers.ts: 31→0 uncovered branches (100% branch coverage), suite 4996
+- **Type**: Proactive improvement (§16 coverage debt, T)
+- **Priority**: MEDIUM
+- **Duration**: ~20 minutes (measured)
+- **Status**: ✅ Completed — all gates EXIT=0
+- **Test Delta**: +14 tests (4982 → **4996**, 342 files, 0 fail)
+
+### What (branch-map driven)
+- 14 tests pinning every previously-uncovered defensive/edge arm: non-string specifier names, missing source/declarations/id/exported/loc fallbacks, `<anonymous>`/`<<unknown>>`/`''`/line-0 defaults, namespace-import clause, handleExportNamed dispatch arms (Function/Class/TypeAlias/Interface + unknown-type fall-through + no-op), handleExportDefault Class/CallExpression/Arrow arms, addSymbolLocal dedup matrix (exact dup dropped; kind-differs and line-differs kept).
+- AST nodes are plain structural objects — no typescript factory needed (Cycle 99's 30-45min estimate was overpessimistic; actual ~20min).
+- 1 assertion corrected mid-cycle against REAL behavior (extractSpecifiers with local-but-no-exported records aliases=[local] — contract pinned, code untouched).
+
+### Verify (exit codes)
+- scoped 38/38 EXIT=0 · full suite **4996/4996** EXIT=0 · branches raw 87.45%→87.46%
+- analyze-ast-handlers.ts uncovered: **31 → 0/85** · repo total uncovered: 1097 → **1061** (-36)
+- No production code touched (tests only).
+
+### Queue after this cycle
+- router.ts 26 remaining branches (tmpdir harness for FS-side-effect handlers)
+- ofm-provider commands.ts 28 + lane.ts 26 (not yet classified)
+- PENDING user decision: ws HIGH CVE lockfile fix — deadline 2027-01-02

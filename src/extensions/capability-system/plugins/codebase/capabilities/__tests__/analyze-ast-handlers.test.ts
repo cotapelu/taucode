@@ -250,4 +250,132 @@ describe('analyze-ast-handlers', () => {
       expect(result.exports).toEqual([{ type: 'all' }]);
     });
   });
+
+  // Cycle 100: branch-map-driven coverage of the defensive/edge arms that the
+  // happy-path tests above never reach. Each test names the branch it pins.
+  describe('branch coverage (Cycle 100)', () => {
+    it('importSpecifierName: non-string local names yield no field (L68/71/74 false arms)', () => {
+      expect(importSpecifierName({ type: 'ImportSpecifier', local: { name: 123 } } as any)).toEqual({});
+      expect(importSpecifierName({ type: 'ImportDefaultSpecifier', local: {} } as any)).toEqual({});
+      expect(importSpecifierName({ type: 'ImportNamespaceSpecifier' } as any)).toEqual({});
+    });
+
+    it('handleImport: missing source falls back to empty module specifier (L85 ?? arm)', () => {
+      const result = makeResult();
+      handleImport({ type: 'ImportDeclaration', specifiers: [] } as any, result);
+      expect(result.imports[0].moduleSpecifier).toBe('');
+    });
+
+    it('handleImport: namespace specifier builds the * as clause (L91 true arm)', () => {
+      const result = makeResult();
+      handleImport({
+        type: 'ImportDeclaration',
+        source: { value: 'fs' },
+        specifiers: [{ type: 'ImportNamespaceSpecifier', local: { name: 'nodeFs' } }],
+      } as any, result);
+      expect(result.imports[0].importClause).toBe('* as nodeFs');
+    });
+
+    it('extractVariableDeclarations: missing declarations and nameless declarators (L102/L103 ?? arms)', () => {
+      const empty = makeResult();
+      extractVariableDeclarations({} as any, empty);
+      expect(empty.exports).toEqual([]);
+      const noName = makeResult();
+      extractVariableDeclarations({ declarations: [{}] } as any, noName);
+      expect(noName.exports).toEqual([{ type: 'named', name: '' }]);
+    });
+
+    it('extractFunctionDeclaration: anonymous decl and missing loc (L108/L112 ?? arms)', () => {
+      const result = makeResult();
+      extractFunctionDeclaration({} as any, result);
+      expect(result.exports).toEqual([{ type: 'named', name: '<anonymous>' }]);
+      expect(result.symbols).toEqual([{ name: '<anonymous>', kind: 'function', line: 0 }]);
+    });
+
+    it('extractTypeAlias/extractInterface: missing id falls back to empty name (L128/L134 ?? arms)', () => {
+      const result = makeResult();
+      extractTypeAlias({} as any, result);
+      extractInterface({} as any, result);
+      expect(result.exports).toEqual([{ type: 'named', name: '' }, { type: 'named', name: '' }]);
+    });
+
+    it('extractSpecifiers: missing exported name falls back to empty, local recorded as alias (L144 ?? arm)', () => {
+      const result = makeResult();
+      extractSpecifiers([{ type: 'ExportSpecifier', local: { name: 'local1' } }] as any, result);
+      // Contract: exportedName '' ≠ local 'local1' → aliases carries the local name.
+      expect(result.exports).toEqual([{ type: 'named', name: '', aliases: ['local1'] }]);
+      // No local AND no exported → empty name, no aliases.
+      const bare = makeResult();
+      extractSpecifiers([{ type: 'ExportSpecifier' }] as any, bare);
+      expect(bare.exports).toEqual([{ type: 'named', name: '' }]);
+    });
+
+    it('handleExportNamed: dispatches Function/Class/TypeAlias/Interface declarations (L156-159 true arms)', () => {
+      const cases: Array<[string, string, string]> = [
+        ['FunctionDeclaration', 'fn1', 'function'],
+        ['ClassDeclaration', 'cls1', 'class'],
+        ['TSTypeAliasDeclaration', 'tp1', 'type'],
+        ['TSInterfaceDeclaration', 'if1', 'interface'],
+      ];
+      for (const [type, name, kind] of cases) {
+        const result = makeResult();
+        handleExportNamed({ declaration: { type, id: { name }, loc: { start: { line: 7 } } } } as any, result);
+        expect(result.exports).toEqual([{ type: 'named', name }]);
+        expect(result.symbols).toEqual([{ name, kind, line: 7 }]);
+      }
+    });
+
+    it('handleExportNamed: node without declaration or specifiers is a no-op (L160 false arm)', () => {
+      const result = makeResult();
+      handleExportNamed({} as any, result);
+      expect(result.exports).toEqual([]);
+      expect(result.symbols).toEqual([]);
+    });
+
+    it('handleExportNamed: unknown declaration type falls through without exporting (L159 false arm)', () => {
+      const result = makeResult();
+      handleExportNamed({ declaration: { type: 'EnumDeclaration', id: { name: 'E' } } } as any, result);
+      expect(result.exports).toEqual([]);
+      expect(result.symbols).toEqual([]);
+    });
+
+    it('extractDefaultIdentifier: missing name falls back to empty (L181 ?? arm)', () => {
+      const result = makeResult();
+      extractDefaultIdentifier({} as any, result);
+      expect(result.exports).toEqual([{ type: 'default', name: '' }]);
+    });
+
+    it('handleExportDefault: ClassDeclaration and CallExpression/Arrow declarations (L197/L199 true arms)', () => {
+      const cls = makeResult();
+      handleExportDefault({ declaration: { type: 'ClassDeclaration', id: { name: 'DefCls' }, loc: { start: { line: 3 } } } } as any, cls);
+      expect(cls.exports).toEqual([{ type: 'default', name: 'DefCls' }]);
+      expect(cls.symbols).toEqual([{ name: 'DefCls', kind: 'class', line: 3 }]);
+      for (const type of ['CallExpression', 'ArrowFunctionExpression']) {
+        const result = makeResult();
+        handleExportDefault({ declaration: { type, loc: { start: { line: 9 } } } } as any, result);
+        expect(result.exports).toEqual([{ type: 'default', name: '<default function>' }]);
+        expect(result.symbols).toEqual([{ name: '<default function>', kind: 'function', line: 9 }]);
+      }
+    });
+
+    it('handleExportDefault: nameless unknown declaration falls back to <<unknown>> (L200 ?? arm)', () => {
+      const result = makeResult();
+      handleExportDefault({ declaration: { type: 'Literal' } } as any, result);
+      expect(result.exports).toEqual([{ type: 'default', name: '<<unknown>>' }]);
+    });
+
+    it('addSymbolLocal: exact duplicate is dropped; same name with different kind/line is kept (L208-209 arms)', () => {
+      const result = makeResult();
+      const decl = { id: { name: 'dup' }, loc: { start: { line: 5 } } };
+      extractFunctionDeclaration(decl as any, result);
+      extractFunctionDeclaration(decl as any, result);
+      expect(result.symbols).toHaveLength(1);
+      // Same name + line but different kind → NOT a duplicate (kind arm differs).
+      extractClassDeclaration(decl as any, result);
+      expect(result.symbols).toHaveLength(2);
+      // Same name + kind but different line → NOT a duplicate (line arm differs).
+      extractFunctionDeclaration({ id: { name: 'dup' }, loc: { start: { line: 6 } } } as any, result);
+      expect(result.symbols).toHaveLength(3);
+    });
+  });
 });
