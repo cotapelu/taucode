@@ -2150,3 +2150,26 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 
 ### Verify (exit codes)
 - RED 5/6 failed → fix → check EXIT=0 · multi-agent 137/137 · full suite **4976/4976** (342 files) · coverage-gate EXIT=0 (branches 97.68%, functions 89.87%)
+
+---
+
+## [2026-12-31 18:10] Cycle 95 — Quality-budget violations cleared (3→0): dispatch-table + executor extractions
+- **Type**: Violation Fix (§7 Phase 1: quality-budget gate FAIL at cycle start)
+- **Priority**: MEDIUM (gate exit 1; no runtime behavior change)
+- **Duration**: ~25 minutes (measured)
+- **Status**: ✅ Completed — all gates EXIT=0
+- **Test Delta**: 0 new tests (refactor under existing coverage: analyze-parsing 36/36, computer-use 39/39)
+
+### Violations found (quality-budget EXIT=1 at discovery)
+1. `analyze-parsing.ts tryParseExport` — complexity 14 (>10): 13-branch if-chain dispatch.
+2. `computer-use.ts executeLs` — 27 lines (>25).
+3. `computer-use.ts executeFind` — 26 lines (>25).
+
+### Fixes (pure refactor, contracts unchanged)
+1. tryParseExport → ordered `EXPORT_HANDLERS` dispatch table + `.some()` (short-circuit semantics identical to if-chain; order preserved per test file comment). Complexity 14→~2.
+2. executeLs/executeFind → extracted shared `buildExecOpts(cwd, signal)` (was duplicated verbatim), `buildErrorResult` (unified ls/find error shape; buildFindErrorResult alias removed), `errorText`, `buildLsResult`, `findRequestError` (fail-closed validation guard). Both executors now ≤12 body lines.
+
+### Verify (exit codes)
+- typecheck EXIT=0 · lint EXIT=0 · full suite **4976/4976** (342 files)
+- quality-budget **0 violations** (was 3) · coverage-gate EXIT=0 (branches 97.67%, functions 89.88%) · secret-scan EXIT=0
+- architecture-check EXIT=0 (2 pre-existing warnings unchanged)

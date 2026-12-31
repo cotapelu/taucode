@@ -258,21 +258,27 @@ export function handleEnumSymbol(_lineNum: number, line: string, symbols: Symbol
   return false;
 }
 
+type ExportHandler = (_lineNum: number, line: string, exports: ExportInfo[], symbols: SymbolDef[]) => boolean;
+
+/** Dispatch order matters: first match wins (mirrors the former if-chain). */
+const EXPORT_HANDLERS: ExportHandler[] = [
+  handleDefaultClassExport,
+  handleDefaultInterfaceExport,
+  handleDefaultTypeExport,
+  handleDefaultFunctionExport,
+  handleDefaultVarExport,
+  handleNamedTypeExport,
+  handleNamedInterfaceExport,
+  handleExportedFunctionExport,
+  handleExportedClassExport,
+  handleExportedEnumExport,
+  handleExportedVarExport,
+  handleDefaultIdentifierExport,
+  handleOtherExports,
+];
+
 export function tryParseExport(_lineNum: number, line: string, exports: ExportInfo[], symbols: SymbolDef[]): boolean {
-  if (handleDefaultClassExport(_lineNum, line, exports, symbols)) return true;
-  if (handleDefaultInterfaceExport(_lineNum, line, exports, symbols)) return true;
-  if (handleDefaultTypeExport(_lineNum, line, exports, symbols)) return true;
-  if (handleDefaultFunctionExport(_lineNum, line, exports, symbols)) return true;
-  if (handleDefaultVarExport(_lineNum, line, exports, symbols)) return true;
-  if (handleNamedTypeExport(_lineNum, line, exports, symbols)) return true;
-  if (handleNamedInterfaceExport(_lineNum, line, exports, symbols)) return true;
-  if (handleExportedFunctionExport(_lineNum, line, exports, symbols)) return true;
-  if (handleExportedClassExport(_lineNum, line, exports, symbols)) return true;
-  if (handleExportedEnumExport(_lineNum, line, exports, symbols)) return true;
-  if (handleExportedVarExport(_lineNum, line, exports, symbols)) return true;
-  if (handleDefaultIdentifierExport(_lineNum, line, exports, symbols)) return true;
-  if (handleOtherExports(_lineNum, line, exports, symbols)) return true;
-  return false;
+  return EXPORT_HANDLERS.some((handler) => handler(_lineNum, line, exports, symbols));
 }
 
 export function tryParseSymbol(_lineNum: number, line: string, symbols: SymbolDef[]): boolean {

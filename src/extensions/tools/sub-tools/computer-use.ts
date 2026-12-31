@@ -60,6 +60,31 @@ function lsFlags(all: boolean, recursive: boolean, path?: string): string[] {
   return path !== undefined ? ['-l', '--', path] : ['-l'];
 }
 
+/** Spawn options for a capability exec: caller cwd + optional abort signal. */
+function buildExecOpts(cwd: string, signal?: AbortSignal): { cwd: string; signal?: AbortSignal } {
+  const execOpts: { cwd: string; signal?: AbortSignal } = { cwd };
+  if (signal !== undefined) execOpts.signal = signal;
+  return execOpts;
+}
+
+/** Standard error result for an executor failure (no details payload). */
+function buildErrorResult(message: string): { content: [{ type: "text"; text: string }]; details: undefined; isError: true } {
+  return { content: [{ type: "text", text: message }], details: undefined, isError: true } as const;
+}
+
+/** Error text from an unknown thrown value. */
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function buildLsResult(result: { code: number; stdout: string; stderr: string; killed?: boolean }, targetPath: string): { content: [{ type: "text"; text: string }]; details: { exitCode: number; killed: boolean | undefined; path: string }; isError: boolean } {
+  return {
+    content: [{ type: "text", text: result.stdout || result.stderr }],
+    details: { exitCode: result.code, killed: result.killed, path: targetPath },
+    isError: result.code !== 0,
+  };
+}
+
 export async function executeLs(
   args: Record<string, unknown>,
   cwd: string,
@@ -68,23 +93,16 @@ export async function executeLs(
 ): Promise<AgentToolResult<unknown>> {
   const { path, recursive = false, all = false } = args as { path?: string; recursive?: boolean; all?: boolean };
   try {
-    const targetPath = path ?? cwd;
     // The spawn cwd is the CALLER's cwd, not the target: the path travels as a
     // command argument, and setting cwd to it too double-resolved relative
     // paths (`ls -l src` inside `src` → "cannot access 'src'" — probed, fixed
     // Cycle 90). Absolute paths ignore cwd either way; all/recursive modes
     // pass no path argument and list the caller cwd, as before.
-    const execOpts: { cwd: string; signal?: AbortSignal } = { cwd };
-    if (signal !== undefined) execOpts.signal = signal;
     if (!ctx) throw new Error('Context not available');
-    const result = await ctx.exec("ls", lsFlags(all, recursive, path), execOpts);
-    return {
-      content: [{ type: "text", text: result.stdout || result.stderr }],
-      details: { exitCode: result.code, killed: result.killed, path: targetPath },
-      isError: result.code !== 0,
-    } as const;
+    const result = await ctx.exec("ls", lsFlags(all, recursive, path), buildExecOpts(cwd, signal));
+    return buildLsResult(result, path ?? cwd);
   } catch (error: unknown) {
-    return { content: [{ type: "text", text: `ls error: ${error instanceof Error ? error.message : String(error)}` }], details: undefined, isError: true } as const;
+    return buildErrorResult(`ls error: ${errorText(error)}`);
   }
 }
 
@@ -136,24 +154,32 @@ export async function executeFind(
   ctx?: CapabilityContext,
 ): Promise<AgentToolResult<unknown>> {
   const { pattern, path = cwd, maxDepth } = args as { pattern: string; path?: string; maxDepth?: number };
+  const invalid = findRequestError(pattern, path);
+  if (invalid) return buildErrorResult(invalid);
+  try {
+    if (!ctx) throw new Error('Context not available');
+    const result = await ctx.exec("find", buildFindArgs(path, pattern, maxDepth), buildExecOpts(cwd, signal));
+    return buildFindResult(result, pattern, path);
+  } catch (error: unknown) {
+    return buildErrorResult(`find error: ${errorText(error)}`);
+  }
+}
+
+/**
+ * Fail-closed request validation for find (§9.15). Returns an error message
+ * when the request is refused, or null when it is safe to execute.
+ */
+function findRequestError(pattern: string, path: string): string | null {
   if (pattern.length === 0 || hasShellMetacharacter(pattern)) {
-    return buildFindErrorResult(`invalid pattern (contains shell metacharacters)`);
+    return `invalid pattern (contains shell metacharacters)`;
   }
   // find's `--` does NOT protect a leading-dash PATH (GNU find quirk, probed
   // Cycle 90: `find -- '-dashdir' …` → "unknown predicate"), so such paths are
   // refused outright — they would be parsed as options (§9.15 fail-closed).
   if (path.startsWith('-')) {
-    return buildFindErrorResult('invalid path (leading "-" is parsed as a find option; use an absolute or ./-prefixed path, or the bash tool)');
+    return 'invalid path (leading "-" is parsed as a find option; use an absolute or ./-prefixed path, or the bash tool)';
   }
-  try {
-    const execOpts: { cwd: string; signal?: AbortSignal } = { cwd };
-    if (signal !== undefined) execOpts.signal = signal;
-    if (!ctx) throw new Error('Context not available');
-    const result = await ctx.exec("find", buildFindArgs(path, pattern, maxDepth), execOpts);
-    return buildFindResult(result, pattern, path);
-  } catch (error: unknown) {
-    return buildFindErrorResult(`find error: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  return null;
 }
 
 function buildFindResult(result: { code: number; stdout: string; stderr: string; killed?: boolean }, pattern: string, path: string): { content: [{ type: "text"; text: string }]; details: { exitCode: number; killed: boolean | undefined; pattern: string; path: string }; isError: boolean } {
@@ -162,10 +188,6 @@ function buildFindResult(result: { code: number; stdout: string; stderr: string;
     details: { exitCode: result.code, killed: result.killed, pattern, path },
     isError: result.code !== 0,
   } as const;
-}
-
-function buildFindErrorResult(message: string): { content: [{ type: "text"; text: string }]; details: undefined; isError: true } {
-  return { content: [{ type: "text", text: message }], details: undefined, isError: true } as const;
 }
 
 /** The grep argument list for a search (recursive, with the optional filters). */

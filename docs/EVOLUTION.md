@@ -1655,3 +1655,11 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Wired**: the advertised child→parent tools now exist in child sessions via `customTools: buildChildToolDefinitions(childId)` (SDK seam), with bound-id execute closures.
 - **Remaining shared state**: documented-safe (list above). No further concurrency work queued.
 - **Tests**: 4970 → **4976** (342 files, 0 fail). All gates EXIT=0.
+
+---
+
+## Cycle 95 Update (2026-12-31) — Quality budget back to 0 violations
+
+- **Fixed**: last 3 budget violations (tryParseExport complexity 14; executeLs 27L; executeFind 26L) via dispatch-table + executor-helper extraction. No behavior change; existing tests (36 + 39) pin contracts.
+- **Pattern reuse**: sequential-handler if-chains (complexity bombs) → ordered dispatch table; duplicated exec-option/error plumbing across sub-tools → shared builders (buildExecOpts/buildErrorResult/errorText) — future grep/read executors can adopt the same helpers.
+- **Gates**: all EXIT=0 (typecheck, lint, 4976/4976, quality-budget 0, coverage-gate, secret-scan, architecture-check).
