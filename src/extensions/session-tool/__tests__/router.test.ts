@@ -107,6 +107,59 @@ describe('createSessionToolRouter', () => {
     expect(result.content[0].text).toBe('Error: plain string');
   });
 
+  it('rejects a non-string operation before any handler runs (Cycle 99 branch coverage)', async () => {
+    // getOperation's throw arm: operation must be a string, else the call
+    // fails with the value stringified — never a crash, never a handler run.
+    const result = await run(createMockManager(), { operation: 123 });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0]).toEqual({ type: 'text', text: 'Error: Unknown operation: 123' });
+    // The catch path recovers operation from params; a non-string leaves it undefined.
+    expect(result.details).toMatchObject({ error: 'Unknown operation: 123' });
+    expect((result.details as { operation?: unknown }).operation).toBeUndefined();
+  });
+
+  it('treats null params as an empty object instead of crashing (Cycle 99)', async () => {
+    const result = await run(createMockManager(), null as unknown as Record<string, unknown>);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0]).toEqual({ type: 'text', text: 'Error: Unknown operation: undefined' });
+  });
+
+  it('coerces a non-string child_read sessionId away instead of passing it through (Cycle 99)', async () => {
+    // Router guard: typeof sid === 'string' ? { sessionId } : {} — a number
+    // sessionId must NOT reach operationChildRead; it falls back to the
+    // active session, whose contract file does not exist → clean error.
+    const result = await run(createMockManager(), { operation: 'child_read', sessionId: 123 });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0]).toEqual({ type: 'text', text: expect.stringContaining('Contract not found for session s1') });
+  });
+
+  it('refuses complete_child without any resolvable session before writing (Cycle 99)', async () => {
+    // No active session + non-string sessionId → 'No session specified'
+    // thrown BEFORE the status-file write: no orphan artefact on disk.
+    const mgr = createMockManager({ getActive: vi.fn(() => null) });
+
+    const result = await run(mgr, { operation: 'complete_child', sessionId: 123 });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0]).toEqual({ type: 'text', text: 'Error: No session specified' });
+    expect(mgr.addTags).not.toHaveBeenCalled();
+  });
+
+  it('rejects type-mismatched guard inputs, not just missing ones (Cycle 99 §16)', async () => {
+    for (const [params, message] of [
+      [{ operation: 'prepare_child', contract: { mission: 123 } }, 'contract.mission is required for prepare_child'],
+      [{ operation: 'child_write', content: 123 }, 'content is required for child_write'],
+      [{ operation: 'parent_read', sessionId: 123 }, 'sessionId is required for parent_read'],
+    ] as const) {
+      const result = await run(createMockManager(), params as Record<string, unknown>);
+      expect(result.isError).toBe(true);
+      expect(result.content[0]).toEqual({ type: 'text', text: `Error: ${message}` });
+    }
+  });
+
   it('builds one ops map per call, so a stale manager is never reused', async () => {
     let created = 0;
     const tool = createSessionToolRouter({

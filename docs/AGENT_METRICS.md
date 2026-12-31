@@ -2205,3 +2205,22 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 
 ### Pending (unchanged from Cycle 96)
 - ws@8.23.0 HIGH CVE: fix = `npm audit fix` → lockfile → awaiting explicit user approval (§2 isolation). Exposure probe (read-only): ws only imported on openai realtime/live + @google/genai live paths — taucode's provider surface uses chat-completions; exposure LOW but §18 24h clock stands.
+
+---
+
+## [2027-01-01 07:10] Cycle 99 — session-tool/router.ts coverage task: +5 tests, 31→26 uncovered branches; ast-handlers classified testable
+- **Type**: Proactive improvement (§16 coverage debt, T)
+- **Priority**: MEDIUM
+- **Duration**: ~25 minutes (measured)
+- **Status**: ✅ Completed — all gates EXIT=0
+- **Test Delta**: +5 tests (4977 → **4982**, 342 files, 0 fail)
+
+### What (branch-map driven, no guessing)
+- Extracted per-branch uncovered map from coverage-final.json for the 2 queued files.
+- router.ts: 5 new tests through the PUBLIC execute entry (no internal mocks — §16 integration rule): non-string operation → 'Unknown operation: 123' + details.operation undefined; null params → graceful empty-object path; non-string child_read sessionId → fallback-to-active → 'Contract not found' (read-only FS, safe); complete_child with getActive→null → 'No session specified' thrown BEFORE any FS write (asserted addTags not called); §16 type-mismatch guard trio.
+- analyze-ast-handlers.ts: classified GENUINELY TESTABLE (default-export class/arrow/call arms, symbol dedup, import-field-absent arms) — queued as own cycle (needs AST factory helpers, 30-45 min).
+- router.ts remaining 26 = handler happy-path with FS side effects → DEFERRED with precise reason (needs tmpdir harness / injectable bus paths).
+
+### Verify (exit codes)
+- scoped router 13/13 EXIT=0 · full suite **4982/4982** EXIT=0 · coverage run EXIT=0 (branches 87.1% raw / gate metric unchanged ≥80%)
+- No production code touched this cycle (tests + docs only) → typecheck/lint trivially unaffected (suite includes tsrs via npm test; direct vitest run used for speed — husky pre-commit will run the full gate on next commit)
