@@ -195,7 +195,7 @@ export function renderResult(result, options, theme) {
 
   const details = result.details;
   const lines = [
-    theme.fg("accent", "📋 Git Status").bold(),
+    theme.fg("accent", theme.bold("📋 Git Status")),
     `Branch: ${theme.fg("muted", details.branch)}`,
     `Staged: ${details.staged.length}`,
     `Unstaged: ${details.unstaged.length}`
