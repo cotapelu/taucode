@@ -2173,3 +2173,12 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - typecheck EXIT=0 · lint EXIT=0 · full suite **4976/4976** (342 files)
 - quality-budget **0 violations** (was 3) · coverage-gate EXIT=0 (branches 97.67%, functions 89.88%) · secret-scan EXIT=0
 - architecture-check EXIT=0 (2 pre-existing warnings unchanged)
+
+---
+
+## [2027-01-01 06:20] Cycle 96 — MASTER COMMAND v5.0 adopted; .bold() residual closed; full gate sweep: 1 HIGH finding (ws CVE, awaiting approval)
+- **Type**: Governance adoption + Violation sweep (§19 discovery)
+- **Status**: ✅ Completed — commits 78f779c (docs/MASTER_COMMAND.md), d66f13d (ARCHITECTURE.md .bold() example + profile closure)
+- **Finding (SECURITY, P1, BLOCKED on user approval)**: `package-audit` EXIT=1 — `ws@8.23.0` HIGH (4 DoS advisories incl. GHSA-rx28-c24h-x234), transitive via @google/genai + openai (pi-ai); `glob` MODERATE ×2 via rimraf. Fix available (`npm audit fix`, semver-compatible) BUT touches `package-lock.json` → HARD GATES "Cô lập vùng tác động" requires explicit user request. §18 CVE-patch-≤24h clock is running.
+- **Closed**: Cycle 81 `.bold()` profile entry stale — bug itself fixed Cycle 88 (verified: 0 real `.bold()` calls in src); residual = ARCHITECTURE.md doc example teaching the broken idiom → fixed to match status-renderer.ts:52.
+- **Gate sweep (all measured)**: typecheck/lint/suite 4976/4976/coverage-gate/quality-budget 0/secret-scan/architecture-check/compliance-check/observability-check/pii-scan/config-check/worker-race (20/20, 2016ms)/chaos (8/8) → EXIT=0. Only package-audit EXIT=1 (above).
