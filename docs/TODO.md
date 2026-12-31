@@ -98,3 +98,21 @@
 - **Step 2 (fix)**: 10 sites / 9 files → `theme.fg(color, theme.bold(text))` (repo's dominant idiom: todos-tool.ts:334, provider-command.ts:58). Actual count was 9 files, not 8 (dev/test.ts + team-widget.ts joined).
 - **Step 3 (pin)**: faithful ANSI mocks + invariant tests (no `<b>` + ANSI bold present) across renderers.test.ts (4 renderers), manage.test.ts, dev-test-coverage, team-widget (buildHeaderLines), and a FIRST-EVER test file for git status-renderer. Old mocks (FakeStyle.bold → plain text) had MASKED the bug — they encoded the wrong assumption that fg is chainable. One pre-existing assertion split where contiguity crossed a style boundary.
 - **Evidence**: suite 4944/4944 (338 files) · check EXIT=0 · coverage-gate EXIT=0. Commit see git log (fix(renderers): ...).
+
+## Coverage debt analysis (Cycle 98, 2027-01-01): 1097 uncovered branches — top file classified
+
+Method: per-file uncovered-branch count from coverage/coverage-final.json (ranked by ABSOLUTE count per MASTER COMMAND §16, not %).
+
+Top debt: analyze-parsing.ts 38/145 · analyze-ast-handlers.ts 31/85 · session-tool/router.ts 31/52 · ofm commands.ts 28/197 · ofm lane.ts 26/124.
+
+### analyze-parsing.ts (38 branches) — verdict: ≈ALL NOT TESTABLE (no theater tests)
+- ~30 arms = `m[1] ?? ""` defensive fallbacks: every handler regex REQUIRES `\w+`, so the capture always exists when `match()` returns truthy. The `?? ""` arm is unreachable by construction. `[NOT TESTABLE: defensive fallback on regex-guaranteed capture]`
+- L187 `else if (defaultName)`: DEAD ARM — EXPORT_DECL_REGEX's `(\w+)` alternative shadows `default\s+(\w+)` (the exact pattern already in AGENT_PROFILE: "Regex alternative shadowing = arm chết"). Group 6 never populates. Fixing the regex = behavior change requiring its own cycle + user visibility (dispatch order/tests pin current behavior).
+- L39 else-path + L42 return: unreachable — IMPORT_DECL_REGEX requires one of star/named/default groups, so buildImportInfo always returns inside an if.
+- L185 `else if (exportName)`: reachable ONLY by direct handler call with a bare-identifier export line; in production dispatch every such line is intercepted by earlier handlers (handleExported*Export). Marginal.
+
+### Decision
+- NO new tests this file: writing match-array mocks with undefined captures would be Test Theater (§4 GĐ3) and would pin dead code as if it were behavior.
+- Gate impact: none — coverage-gate measures 97.67% branches (files=281) and passes; this analysis targets the residual debt ranking, not the gate.
+- Real candidates for a LATER cycle (genuinely reachable branches): analyze-ast-handlers.ts (31) and session-tool/router.ts (31) — not yet classified; queue for next discovery cycle.
+- Dead-arm cleanup (regex shadowing) is a BEHAVIOR change → needs explicit user decision, not autonomous refactor (§2 Anti-Yes-Man: current tests pin the shadowed behavior deliberately per Cycle-84 fix).
