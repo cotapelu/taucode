@@ -1663,3 +1663,13 @@ package-audit 119 files ✅ · observability ✅ · config-check ✅ · coverage
 - **Fixed**: last 3 budget violations (tryParseExport complexity 14; executeLs 27L; executeFind 26L) via dispatch-table + executor-helper extraction. No behavior change; existing tests (36 + 39) pin contracts.
 - **Pattern reuse**: sequential-handler if-chains (complexity bombs) → ordered dispatch table; duplicated exec-option/error plumbing across sub-tools → shared builders (buildExecOpts/buildErrorResult/errorText) — future grep/read executors can adopt the same helpers.
 - **Gates**: all EXIT=0 (typecheck, lint, 4976/4976, quality-budget 0, coverage-gate, secret-scan, architecture-check).
+
+---
+
+## Cycle 98 Update (2027-01-01) — Mutation 92.7% confirmed; coverage-debt ranking method + first classification
+
+- **mutation-check**: 101/109 killed (92.7%, target 70%) EXIT=0 — 8 survivors remain the documented equivalent mutants (Cycle 87).
+- **Coverage-debt method adopted (§16)**: rank by ABSOLUTE uncovered branch count (1097 total), not %. First classification: analyze-parsing.ts (38) ≈ ALL NOT TESTABLE — defensive `?? ""` arms on regex-guaranteed captures + the shadowed `defaultName` arm (documented profile pattern). Decision: no theater tests; dead-arm regex fix deferred as a BEHAVIOR change needing explicit user decision.
+- **Queue (next discovery cycles)**: classify analyze-ast-handlers.ts (31) + session-tool/router.ts (31) — not yet examined.
+- **PENDING user decision (since Cycle 96)**: `npm audit fix` for ws@8.23.0 HIGH (4 DoS CVEs, transitive via pi-ai→openai/genai; exposure LOW — ws only on realtime/live paths, taucode uses chat-completions). Blocker: lockfile = §2 isolated zone. **Deadline: 2027-01-02** (per §18 CVE-patch ≤24h from discovery). If no decision by deadline: re-escalate as P1 in next cycle report.
+- **Cycle 97 carried here**: REAL BUG #11 (parser-worker bare terminate → unhandled rejection) fixed RED→GREEN, 4977/4977; dead-defense-helper pattern logged to PROFILE (4th unwired-safety occurrence).
