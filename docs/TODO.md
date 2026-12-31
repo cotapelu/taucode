@@ -121,3 +121,23 @@ Top debt: analyze-parsing.ts 38/145 · analyze-ast-handlers.ts 31/85 · session-
 
 - **router.ts**: +5 tests (non-string operation, null params, non-string child_read sessionId, complete_child without resolvable session, type-mismatch guards §16). Suite 4977→**4982**, router uncovered 31→26. REMAINING 26 = prepare_child/child_write handler happy-path branches (optional contract fields, checkpoint/sessionId passthrough) — they invoke operationPrepareChild/operationChildWrite which WRITE handoff files (FS side effect). `[DEFERRED: needs tmpdir-isolated harness; buildHandoffBusPaths must be injectable or HOME/SESSION_BUS redirected — behavior-neutral infra task, queue next cycle]`
 - **analyze-ast-handlers.ts (31 branches) — classified GENUINELY TESTABLE (not theater), queue next cycle**: (a) L197/199 arm0: default-export of ClassDeclaration / ArrowFunctionExpression / CallExpression — valid TS, no exotic mocks needed; (b) L208-209: symbol dedup path — reachable by analyzing source with duplicate name+kind symbols; (c) L68/71/74: import-info field-absent arms — reachable via imports lacking named/default/namespace clauses; (d) ~10 `?? ""`/`?? 0`/`?? "<anonymous>"` arms: mixed — some reachable via malformed AST nodes (ExportSpecifier without exported), some defensive (NOT TESTABLE, classify per-arm at write time). Requires building typescript AST nodes in-test (factory helpers) — ~30-45 min task, own cycle.
+
+### Cycle 101 classification: ofm-provider commands.ts (28) + lane.ts (26) uncovered branches
+
+Method: per-branch map from coverage-final.json + code read + existing-test-harness check (§16 pre-analysis).
+
+**lane.ts — VERDICT: MOSTLY TESTABLE, harness exists** (`src/extensions/providers/ofm-provider/__tests__/lane.test.ts` already covers translateError/composeFetches/fetchWithoutHeader/sseGuard; fetch wrappers are INJECTABLE — no global mock needed):
+- L22 `toStringSafe` non-string arm → TESTABLE now: `translateError({type:'error', error:{errorMessage: 42}})` hits JSON.stringify arm. Assertion needs friendlyMessage('42') behavior confirmed first (read transport.ts) — no guessing.
+- L282/288 `fetchWithoutHeader` content-type + null-body arms → TESTABLE now via injectable base fetch returning crafted Response (no content-type header / null body).
+- L337-343 `sseGuard` head arms (non-string head.text, done=false, non-string text) → TESTABLE now via injected fetch returning crafted SSE Response.
+- L82-129 DSML scrubber content-block arms (aliases null, non-array content, non-string delta, tail/lastText branches) → TESTABLE with crafted StreamEvent fixtures; cross-check `src/tests/lane-stream.test.ts` harness first (may already have fixture builders to reuse).
+- L201 `errorMessageOf` non-Error arm → reachable only through replayStream's catch path → needs stream-fixture with throwing generator; MEDIUM effort, schedule after the cheap ones.
+
+**commands.ts — VERDICT: MIXED, needs command harness review**:
+- Cheap-ish: L328 `named === undefined` guard, L346 invalid-strategy validation, L376-378 patch-merge fallbacks (named/patch undefined paths), L524/526 `?? 0` count fallbacks — unit-level if the chain-config functions are exported (verify export map first).
+- Harness-dependent: L159/308/331 `check.error ?? ''`, L224/241 `'error' in outcome`, L261 `'cancelled' in collected`, L469-507 readings formatting — these run inside command execute paths; existing `src/tests/ofm-command.gaps.test.ts` / `ofm-chains-decide.test.ts` likely have the harness — reuse, don't rebuild.
+- L119/435 `chain.id === target` cond-expr arm1 → map-fallback arm; testable with chains state containing no matching id.
+
+**Plan for next cycle (≤30min)**: lane.ts cheap batch first (toStringSafe arm + fetchWithoutHeader + sseGuard via injectable fetch — all in existing test file, ~6-8 tests), then commands.ts export-map check + cheap unit branches. DSML scrubber fixtures + replayStream catch = follow-up.
+
+**Gate impact**: none (coverage-gate already ≥80%); this is residual-debt reduction per §16 absolute-branch ranking.
