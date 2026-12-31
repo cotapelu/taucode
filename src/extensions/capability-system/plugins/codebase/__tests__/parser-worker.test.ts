@@ -96,4 +96,41 @@ describe("parseInWorker", () => {
       /content length \d+/,
     );
   });
+
+  it("never leaves a rejecting terminate() unhandled (REAL BUG #11 regression)", async () => {
+    // settle() tears the worker down from inside sync event callbacks; a bare
+    // `void worker.terminate()` turns a terminating-promise rejection into an
+    // unhandled rejection (process exit on Node >=15). The fake worker below
+    // rejects terminate(); the parse must still settle AND no unhandled
+    // rejection may reach the process. Red before Cycle 97 (void terminate),
+    // green after (shutdownWorker swallows).
+    vi.resetModules();
+    vi.doMock("node:worker_threads", () => ({
+      Worker: class FakeWorker {
+        terminate(): Promise<never> {
+          return Promise.reject(new Error("terminate boom"));
+        }
+        on(event: string, cb: (arg?: unknown) => void): FakeWorker {
+          if (event === "message") queueMicrotask(() => cb({ ast: { type: "Program", body: [] } }));
+          return this;
+        }
+      },
+    }));
+    const unhandled: unknown[] = [];
+    const capture = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", capture);
+    try {
+      const fresh = await import("../capabilities/parser-worker.js");
+      const ast = await fresh.parseInWorker("export const x = 1;");
+      expect(ast).toEqual({ type: "Program", body: [] });
+      // Let any dangling rejection surface as unhandled before judging.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(unhandled).toHaveLength(0);
+    } finally {
+      process.off("unhandledRejection", capture);
+      vi.doUnmock("node:worker_threads");
+    }
+  });
 });

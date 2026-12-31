@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "worker_threads";
 import * as fs from "fs/promises";
+import { shutdownWorker } from "../../../../../utils/worker-cleanup.js";
 
 /** Timeout of a single parser worker. */
 const PARSER_TIMEOUT_MS = 10_000;
@@ -83,7 +84,11 @@ function settle(state: WorkerState, worker: Worker, action: () => void): void {
   if (state.settled) return;
   state.settled = true;
   if (state.timeout !== undefined) clearTimeout(state.timeout);
-  void worker.terminate();
+  // shutdownWorker (not a bare `void worker.terminate()`): settle() runs from
+  // sync event callbacks, and a rejecting terminate() would otherwise become
+  // an unhandled rejection (REAL BUG #11, Cycle 97; pinned by the
+  // rejecting-terminate regression test).
+  void shutdownWorker(worker);
   action();
 }
 

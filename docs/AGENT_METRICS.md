@@ -2182,3 +2182,26 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - **Finding (SECURITY, P1, BLOCKED on user approval)**: `package-audit` EXIT=1 — `ws@8.23.0` HIGH (4 DoS advisories incl. GHSA-rx28-c24h-x234), transitive via @google/genai + openai (pi-ai); `glob` MODERATE ×2 via rimraf. Fix available (`npm audit fix`, semver-compatible) BUT touches `package-lock.json` → HARD GATES "Cô lập vùng tác động" requires explicit user request. §18 CVE-patch-≤24h clock is running.
 - **Closed**: Cycle 81 `.bold()` profile entry stale — bug itself fixed Cycle 88 (verified: 0 real `.bold()` calls in src); residual = ARCHITECTURE.md doc example teaching the broken idiom → fixed to match status-renderer.ts:52.
 - **Gate sweep (all measured)**: typecheck/lint/suite 4976/4976/coverage-gate/quality-budget 0/secret-scan/architecture-check/compliance-check/observability-check/pii-scan/config-check/worker-race (20/20, 2016ms)/chaos (8/8) → EXIT=0. Only package-audit EXIT=1 (above).
+
+---
+
+## [2027-01-01 06:45] Cycle 97 — REAL BUG #11: parser-worker bare terminate() → unhandled rejection (RED→GREEN) + orphan warning halved
+- **Type**: Violation Fix (§17 dim 3/7: unhandled rejection on worker teardown)
+- **Priority**: HIGH (process-exit class on Node ≥15; defense helper existed but was never wired — same pattern as Cycle 93 dead channel)
+- **Duration**: ~20 minutes (measured)
+- **Status**: ✅ Completed — all gates EXIT=0
+- **Test Delta**: +1 test (4976 → **4977**, 342 files, 0 fail)
+
+### Root cause (probe-free proof by RED test)
+`parser-worker.ts settle()` called bare `void worker.terminate()` from sync event callbacks. `Worker.terminate()` returns a rejectable Promise → rejection = unhandled rejection = process exit (Node ≥15). The `shutdownWorker` helper in `src/utils/worker-cleanup.ts` was written EXACTLY for this (its docstring says so) yet had ZERO production importers — it was only imported by its own test. dependency-cruiser no-orphans warning was the visible symptom of the dead defense.
+
+### Fix (test-first)
+- RED: fake Worker (vi.doMock node:worker_threads) whose terminate() rejects → captured `unhandledRejection` on process → test failed with `[Error: terminate boom] length 1`.
+- GREEN: `settle()` now calls `shutdownWorker(worker)` (swallows reject/throw, normalizes void-returning doubles). Test passes: parse settles + 0 unhandled rejections after 50ms grace.
+
+### Verify (exit codes)
+- RED EXIT=1 (proof) → fix → scoped 11/11 EXIT=0 · typecheck EXIT=0 · lint EXIT=0 · full suite **4977/4977**
+- architecture-check EXIT=0; no-orphans warnings **2 → 1** (worker-cleanup.ts now wired; remaining: src/types.ts central re-export hub, unused by design-documentation but no importers — KEEP per code-preservation, report-only)
+
+### Pending (unchanged from Cycle 96)
+- ws@8.23.0 HIGH CVE: fix = `npm audit fix` → lockfile → awaiting explicit user approval (§2 isolation). Exposure probe (read-only): ws only imported on openai realtime/live + @google/genai live paths — taucode's provider surface uses chat-completions; exposure LOW but §18 24h clock stands.
