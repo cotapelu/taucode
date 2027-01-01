@@ -25,6 +25,7 @@ function createMockManager(overrides: Record<string, unknown> = {}): MultiSessio
     get: vi.fn(() => meta()),
     getRegistry: vi.fn(() => ({ getChildren: vi.fn(() => []) })),
     dispose: vi.fn(async () => {}),
+    appendLabelChange: vi.fn(() => 'entry-9'),
     getHistory: vi.fn(() => []),
     getTree: vi.fn(() => ({ roots: [] })),
     getRoot: vi.fn(() => meta()),
@@ -158,6 +159,23 @@ describe('createSessionToolRouter', () => {
       expect(result.isError).toBe(true);
       expect(result.content[0]).toEqual({ type: 'text', text: `Error: ${message}` });
     }
+  });
+
+  it('appendLabelChange passes the label only when present (Cycle 104, L211 arms)', async () => {
+    // With label: the handler sets lp.label → operation receives it.
+    const withLabel = createMockManager();
+    const a = await run(withLabel, { operation: 'appendLabelChange', targetId: 'e1', label: 'urgent' });
+    expect(a.isError).toBeUndefined();
+    expect(withLabel.appendLabelChange).toHaveBeenCalledWith('e1', 'urgent');
+    expect((a.details as any).label).toBe('urgent');
+    expect(a.content[0]).toEqual({ type: 'text', text: '🏷️ Label change appended (entry entry-9)' });
+
+    // Without label: the `!== undefined` arm stays false → operation gets undefined.
+    const noLabel = createMockManager();
+    const b = await run(noLabel, { operation: 'appendLabelChange', targetId: 'e1' });
+    expect(b.isError).toBeUndefined();
+    expect(noLabel.appendLabelChange).toHaveBeenCalledWith('e1', undefined);
+    expect((b.details as any).label).toBe('');
   });
 
   it('builds one ops map per call, so a stale manager is never reused', async () => {

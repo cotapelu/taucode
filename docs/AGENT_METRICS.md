@@ -2305,3 +2305,23 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - scoped gaps 20/20 EXIT=0 (twice) · full suite **5004/5004** EXIT=0 · branches raw 87.53%→87.63%
 - commands.ts uncovered 25→**17** · repo total 1055→**1047**
 - No production code touched (tests + docs only).
+
+---
+
+## [2027-01-01 09:55] Cycle 104 — session-tool handoff: SESSION_HANDOFF_DIR seam + router 26→2 uncovered; ops/handoff 100%
+- **Type**: Proactive improvement (§16 coverage debt, T + testability seam)
+- **Priority**: MEDIUM
+- **Duration**: ~30 minutes (measured)
+- **Status**: ✅ Completed — all gates EXIT=0 (typecheck caught TS4111 on first pass → fixed to repo's bracket-access pattern, logger.ts:49)
+- **Test Delta**: +10 tests (5004 → **5014**, 343 files, 0 fail)
+
+### What
+- **Seam (production, surgical)**: `buildHandoffBusPaths` reads `process.env["SESSION_HANDOFF_DIR"] ?? DEFAULT_HANDOFF_DIR` — same pattern as OFM_DATA_DIR; default unchanged (handoff-paths.test.ts pins it green). Enables the handoff operations to run end-to-end against REAL temp-dir files (§16: external FS redirected, not mocked).
+- **handoff-ops.test.ts (new, 8 tests)**: prepare_child full-optional + minimal contract (bus/status files verified on disk, outputPath custom vs default, createChild opts), child_write with/without sessionId+checkpoint, child_read/complete_child/parent_read happy paths after real writes, validateContract null/non-object throws via direct operation call (router guard makes it unreachable through the tool path — public API §5).
+- **router.test.ts**: appendLabelChange with/without label (L211 arms) via mock appendLabelChange.
+- **handoff-paths.test.ts**: `extractSessionIdFromPath('///')` → pop()-undefined fallback arm.
+- **Residual classified**: router L155/L179 (`?? ''` / `: ''` in handlers) NOT TESTABLE via public entry — the router guards throw before the handler runs; arms are defensive dead code (documented in-file).
+
+### Verify (exit codes)
+- scoped session-tool 243/243 EXIT=0 · typecheck EXIT=0 (after TS4111 fix) · lint EXIT=0 · full suite **5014/5014** EXIT=0 · branches raw 87.63%→87.95%
+- router.ts uncovered 26→**2/52** · operations/handoff.ts **0/49** · handoff.ts **0/6** · repo total 1047→**1020**

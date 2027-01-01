@@ -27,6 +27,12 @@ describe('extractSessionIdFromPath', () => {
     expect(extractSessionIdFromPath('/x/.jsonl')).toBe('session_.jsonl');
   });
 
+  it('survives an all-separator path where pop() finds nothing (Cycle 104, L6 ?? arm)', () => {
+    // filter(Boolean) empties the array → pop() → undefined → ?? '' → base ''
+    // → the raw-filename fallback with an empty filename.
+    expect(extractSessionIdFromPath('///')).toBe('session_');
+  });
+
   it('keeps underscores as underscores', () => {
     // `session_` prefix + the three underscores of the stem.
     expect(extractSessionIdFromPath('/x/___.jsonl')).toBe('session____');

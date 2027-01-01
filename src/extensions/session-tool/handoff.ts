@@ -10,10 +10,14 @@ export function extractSessionIdFromPath(sessionFilePath: string): string {
 
 export function buildHandoffBusPaths(sessionId: string): { sessionId: string; busFile: string; outputFile: string; statusFile: string } {
   const safe = sessionId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  // Test seam (same pattern as OFM_DATA_DIR): tests redirect the handoff bus
+  // tree to a temp dir so the handoff operations run end-to-end without
+  // writing into the repo's docs/. Default behaviour is unchanged.
+  const root = process.env["SESSION_HANDOFF_DIR"] ?? DEFAULT_HANDOFF_DIR;
   return {
     sessionId: safe,
-    busFile: `${DEFAULT_HANDOFF_DIR}/${safe}/bus.md`,
-    outputFile: `${DEFAULT_HANDOFF_DIR}/${safe}/output.md`,
-    statusFile: `${DEFAULT_HANDOFF_DIR}/${safe}/status.json`,
+    busFile: `${root}/${safe}/bus.md`,
+    outputFile: `${root}/${safe}/output.md`,
+    statusFile: `${root}/${safe}/status.json`,
   };
 }
