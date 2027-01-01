@@ -2267,3 +2267,21 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - scoped lane 28/28 EXIT=0 · full suite **4999/4999** EXIT=0 · branches raw 87.46%→87.5%
 - lane.ts uncovered 26→**23** · repo total 1061→**1058**
 - One mid-cycle correction: first draft of the no-content-type test ASSUMED constructed Response has no CT — precondition assertion caught undici's auto text/plain → rewrote with Response-like object. Probe-first discipline worked as designed.
+
+---
+
+## [2027-01-01 08:50] Cycle 102 — commands.ts 28→25 + final classification: 16/25 NOT TESTABLE with evidence, 8 queued
+- **Type**: Proactive improvement (§16 coverage debt, T)
+- **Priority**: MEDIUM
+- **Duration**: ~25 minutes (measured)
+- **Status**: ✅ Completed — all gates EXIT=0
+- **Test Delta**: +3 tests (4999 → **5002**, 342 files, 0 fail)
+
+### What
+- 3 tests via existing scripted harness (multi-chain state): toggle pass-through (L435), sticky-patch fallback report (L377) + edit-map pass-through (L119), ghost-target usage echo (L328). All passed FIRST try — contracts read before writing (MIN/MAX_STICKY_LIMIT 1/16, evaluateAdd error contract, CHAIN_SET_USAGE text, dispatcher fall-through L417-418).
+- Final classification of the residual 25: **16 NOT TESTABLE** (defensive-by-construction, each pinned with file:line evidence in TODO.md — evaluateAdd error contract, total-narrowing comment, caller guards, normalize guarantees, Array.length), **8 genuinely testable** (wizard outcome-error ×2, readings arms ×6 — targets + harness needs documented; L402 fault-injection = P3).
+
+### Verify (exit codes)
+- scoped gaps 18/18 EXIT=0 · full suite **5002/5002** EXIT=0 · branches raw 87.5%→87.53%
+- commands.ts uncovered 28→**25** · repo total 1058→**1055**
+- No production code touched (tests + docs only).

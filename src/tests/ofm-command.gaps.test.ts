@@ -264,6 +264,44 @@ describe("ofm saver — the dispatcher's usage arm", () => {
   });
 });
 
+describe("branch coverage (Cycle 102) — multi-chain map arms, sticky patch, ghost target", () => {
+  beforeEach(() => { tempDir("ofm-cmd-gaps-branch-") });
+  afterEach(() => { delete process.env.OFM_DATA_DIR; rmSync(dir, { recursive: true, force: true }) });
+
+  it("toggle maps over every chain: the non-target passes through untouched (L435 arm1)", async () => {
+    const { run, chains, last } = scripted([LINK_A], [], [chainRow(), chainRow({ name: "D" })]);
+
+    await run("chain disable D");
+
+    expect(last()).toContain(`chain ${chainId("D")} disabled`);
+    expect(chains.find((c) => c.name === "D")?.enabled).toBe(false);
+    expect(chains.find((c) => c.name === "C")?.enabled).not.toBe(false);
+  });
+
+  it("sticky patch reports the stored strategy as fallback and maps multi-chain (L377 arm1 + L119 arm1)", async () => {
+    const { run, chains, last } = scripted([LINK_A], [], [chainRow(), chainRow({ name: "D" })]);
+
+    await run("chain set C sticky 5");
+
+    // patch carries only stickyLimit → shown falls back to the stored strategy.
+    expect(last()).toBe(`chain ${chainId("C")} updated (fallback:5)`);
+    expect(chains.find((c) => c.name === "C")?.stickyLimit).toBe(5);
+    // The non-target chain passes through the edit map untouched.
+    expect(chains.find((c) => c.name === "D")?.stickyLimit).toBe(1);
+  });
+
+  it("ghost links target falls through to the field setter and echoes usage (L328 arm0)", async () => {
+    const { run, chains, last } = scripted([LINK_A], []);
+
+    await run(`chain set ghost links ${LINK_A} | ${LINK_B}`);
+
+    expect(last()).toContain("usage: /ofm chain set");
+    // Nothing was edited: the store still holds the original chain untouched.
+    expect(chains).toHaveLength(1);
+    expect(chains[0].models).toEqual([LINK_A]);
+  });
+});
+
 /** The minimal harness the saver group needs (no chain store involved). */
 function harness(known: string[], steps: Array<string | undefined>) {
   const pi = {

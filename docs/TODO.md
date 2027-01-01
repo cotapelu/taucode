@@ -141,3 +141,21 @@ Method: per-branch map from coverage-final.json + code read + existing-test-harn
 **Plan for next cycle (≤30min)**: lane.ts cheap batch first (toStringSafe arm + fetchWithoutHeader + sseGuard via injectable fetch — all in existing test file, ~6-8 tests), then commands.ts export-map check + cheap unit branches. DSML scrubber fixtures + replayStream catch = follow-up.
 
 **Gate impact**: none (coverage-gate already ≥80%); this is residual-debt reduction per §16 absolute-branch ranking.
+
+### Cycle 102: commands.ts 28→25 + FINAL classification of the remaining 25 (evidence-based)
+
+**3 new tests** (ofm-command.gaps.test.ts, multi-chain harness): toggle map pass-through (L435 arm1), sticky patch fallback-report (L377 arm1) + edit-map pass-through (L119 arm1), ghost links target → usage echo (L328 arm0). Suite 4999→5002.
+
+**NOT TESTABLE — 16 branches, defensive-by-construction (each with evidence):**
+- L159/308/331 `check.error ?? ''` — evaluateAdd's ONLY !ok path sets error (chains-validate.ts:154); fallback unreachable.
+- L346 strategy narrowing — regex admits only the two spellings; source comment: "the narrowing is total".
+- L376 (5 arms) — sole caller setChainField L397 early-returns on patch===null → !patch unreachable; `named.strategy ?? ''` / `named.stickyLimit ?? 0` arms dead because normalizeChains guarantees both fields (chainRow fixtures carry them; store normalizes).
+- L377 arm2 (`?? ''`) + L378 arm1/2 — patch.strategy/stickyLimit always populated by buildChainFieldPatch (both paths); named fields guaranteed.
+- L365 arm2 (`?? 0`) — named.stickyLimit guaranteed by normalize.
+- L261 arm1 (implicit else) — caller isWizardStopped guarantees 'cancelled'|'error' present; fall-through dead.
+- L524/526 `.length ?? 0` — Array.length is always a number.
+
+**GENUINELY TESTABLE — 8 branches, queued with precise targets:**
+- L224+L241 arm0 (wizard outcome error): buildChainEdit error path — need its exact error conditions from chains.ts (name clash? empty resolved links?) → craft scripted wizard hitting them. ~1 cycle.
+- L469/471×2/503/507×2 (6, readings): the measured/no-measurement report arms — need to find what populates `readings` (lane measurement harness?) → investigate, then test both empty and non-empty shapes. ~1 cycle.
+- L402 arm1 (`updated ?? named`): requires writeChains REJECTION (store write failure) → fault-injection harness; lowest value, P3.
