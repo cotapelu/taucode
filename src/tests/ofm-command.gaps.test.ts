@@ -27,6 +27,7 @@ import { join } from "node:path";
 import { createOfmCommand } from "../extensions/providers/ofm-provider/commands.js";
 import { chainId, normalizeChains } from "../extensions/providers/ofm-provider/chains.js";
 import { readChains } from "../extensions/providers/ofm-provider/chain-store.js";
+import { recordSavings } from "../extensions/providers/ofm-provider/saver-stats.js";
 
 const LINK_A = "ofm-kilo/kilo-codename";
 const LINK_B = "ofm-kilo/kilo-fast";
@@ -261,6 +262,50 @@ describe("ofm saver — the dispatcher's usage arm", () => {
     const { run, last } = harness([], []);
     await run("saver caveman full extra");
     expect(last()).toContain("caveman full");
+  });
+});
+
+describe("branch coverage (Cycle 103) — wizard empty-links error, saver readings arms", () => {
+  beforeEach(() => { tempDir("ofm-cmd-gaps-branch103-") });
+  afterEach(() => { delete process.env.OFM_DATA_DIR; rmSync(dir, { recursive: true, force: true }) });
+
+  it("wizard with separator-only links fails inside buildChainEdit, not the wizard parser (L224+L241 arm0)", async () => {
+    // parseLinkList(' | ') → { links: [] } with NO bad field (contracts-read:
+    // chains-validate.ts:67 filters separators/empties/comments), so the empty
+    // list flows past collectEdits and buildChainEdit is the one that refuses.
+    const { run, chains, last, prompts } = scripted([LINK_A], ["new name", " | ", "fallback"]);
+
+    await run(`chain edit ${chainId("C")}`);
+
+    expect(prompts).toEqual(["Chain name", "One link per line (provider/model)", "Strategy for this chain"]);
+    expect(last()).toContain("the chain needs at least one link");
+    // The store is untouched: the failed edit wrote nothing.
+    expect(chains[0].name).toBe("C");
+    expect(chains[0].models).toEqual([LINK_A]);
+  });
+
+  it("saver report and stats walk recorded readings instead of the empty message (L469/L471/L503/L507)", async () => {
+    // recordSavings persists under OFM_DATA_DIR (tempDir); allSavings re-reads
+    // the file, so the readings are real I/O — not mocked state (§16).
+    recordSavings("ofm-kilo", { enabled: true, bytesBefore: 2000, bytesAfter: 500, saved: 1500, hits: [] });
+    const { run, last } = scripted([], []);
+
+    await run("saver");
+    expect(last()).toContain("ofm-kilo: [token-saver]");
+    expect(last()).not.toContain("no request measured yet");
+
+    await run("saver stats");
+    expect(last()).toContain("ofm-kilo: [token-saver]");
+    expect(last()).not.toContain("run a turn with the saver on");
+
+    // A disabled lane makes describeSavings return null → the '?? suffix' arms
+    // (L471 'switched off' / L507 'nothing compacted') are the ones covered here.
+    recordSavings("ofm-opencode", { enabled: false, bytesBefore: 0, bytesAfter: 0, saved: 0, hits: [] });
+    await run("saver");
+    expect(last()).toContain("ofm-opencode: switched off");
+    await run("saver stats");
+    expect(last()).toContain("ofm-opencode: nothing compacted");
+    expect(last()).toContain("ofm-kilo: [token-saver]");
   });
 });
 

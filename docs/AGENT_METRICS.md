@@ -2285,3 +2285,23 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - scoped gaps 18/18 EXIT=0 · full suite **5002/5002** EXIT=0 · branches raw 87.5%→87.53%
 - commands.ts uncovered 28→**25** · repo total 1058→**1055**
 - No production code touched (tests + docs only).
+
+---
+
+## [2027-01-01 09:20] Cycle 103 — commands.ts 25→17: ALL 8 testable branches covered; residual = 16 NOT TESTABLE + 1 P3
+- **Type**: Proactive improvement (§16 coverage debt, T)
+- **Priority**: MEDIUM
+- **Duration**: ~25 minutes (measured)
+- **Status**: ✅ Completed — all gates EXIT=0
+- **Test Delta**: 0 new test cases net-new files (extended Cycle-102 describe +2 cases; suite 5002 → **5004**, 342 files, 0 fail)
+
+### What (contracts pre-read, zero guesses)
+1. **Wizard empty-links error (L224+L241 arm0)**: probed parseLinkList(' | ') → {links:[]} with NO bad field (chains-validate.ts:67 filters separators/comments) → empty list flows PAST collectEdits → buildChainEdit is the refuser. Test: editor answer ' | ' → 'the chain needs at least one link', store untouched.
+2. **Readings arms (L469/L471/L503/L507)**: recordSavings (real I/O under temp OFM_DATA_DIR, no mocks — §16) → enabled:true fixture covers the measured lines; enabled:false fixture covers the `?? 'switched off'/'nothing compacted'` suffix arms (describeSavings→null contract read at token-saver/index.ts:277-278).
+
+### Final commands.ts state: 17 uncovered = 16 NOT TESTABLE (evidence in TODO.md Cycle-102 section) + L402 `updated ?? named` (P3, needs writeChains rejection fault-injection).
+
+### Verify (exit codes)
+- scoped gaps 20/20 EXIT=0 (twice) · full suite **5004/5004** EXIT=0 · branches raw 87.53%→87.63%
+- commands.ts uncovered 25→**17** · repo total 1055→**1047**
+- No production code touched (tests + docs only).
