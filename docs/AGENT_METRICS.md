@@ -2349,3 +2349,22 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - scoped lane-stream 27/27 EXIT=0 · typecheck EXIT=0 · full suite **5021/5021** EXIT=0 · branches raw 87.95%→88.01%
 - lane.ts uncovered 23→**18** (all classified) · repo total 1020→**1015**
 - No production code touched this cycle (tests + docs only).
+
+---
+
+## [2027-01-01 11:00] Cycle 106 — Performance hunt (discovery cycle): NO violations; all candidates triaged with evidence
+- **Type**: Proactive analysis (§19 step 4: performance hunt)
+- **Priority**: MEDIUM
+- **Duration**: ~15 minutes (measured)
+- **Status**: ✅ Completed — no code changes (verdict cycle); gates unchanged from Cycle 105 (all EXIT=0 except package-audit pending user decision)
+
+### Scan + triage (production code only, tests/scripts excluded)
+1. **Blocking I/O in async**: 12+ files use *Sync FS calls — triaged the hottest: `recordSavings→persistStats` (writeFileSync) fires from the onPayload hook = ONCE PER REQUEST (kilo.ts:103, opencode.ts:74), not per token; gated by `saver.rtk`; small local file → ACCEPTABLE. `session-store.readTailText` is maxBytes-CAPPED (never reads whole JSONL transcripts); readdirSync on bounded session dirs at CLI startup → ACCEPTABLE.
+2. **N+1 candidates (await-in-loop)**: manager.ts clearAll = sequential dispose (deliberate race-avoidance per §15, bounded local set, rare op); retry.ts = intentional sequential retry; transport.ts = SSE stream loop; factory/plugin-loader = ordered registration steps. All BOUNDED or INTENTIONAL → no violation.
+3. **O(n²) heuristic (nested find/includes/filter in map/forEach)**: NO genuine hits — map().filter() chains are linear; chains-validate find-after-filter is linear.
+
+### Lesson logged (process, not code)
+First-pass grep for recordSavings callers appeared EMPTY (head-truncated output) → nearly mis-classified as dead code (the Cycle-93 pattern). Re-grep without truncation found the 2 production callers. Rule: never conclude "no callers" from truncated grep output — re-run with full output or count first.
+
+### Discovery-cycle status (§19 10 steps)
+coverage deep dive ✅(C98-105) · complexity audit ✅(budget 0) · security hardening ⏳(package-audit pending user lockfile decision) · performance hunt ✅(this cycle) · doc gap — JSDoc coverage NOT MEASURED (no tooling in repo; infra candidate) · test quality ✅(implicit in C98-105) · observability ✅(gate green) · concurrency review ✅(C93) · dependency audit ✅(C96) · code smell scan ✅(C92b).
