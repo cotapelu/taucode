@@ -1,6 +1,6 @@
 // THIS FILE IS AUTO-GENERATED
 // Source: https://models.dev/api.json
-// Generated: 2026-12-31T06:04:00.176Z
+// Generated: 2027-01-01T01:55:52.811Z
 // DO NOT EDIT MANUALLY - Run 'npm run generate-custom-models' to update
 
 import type { Model } from "@earendil-works/pi-ai";
@@ -752,8 +752,8 @@ export const CUSTOM_MODELS = {
         cacheRead: 0,
         cacheWrite: 0,
       },
-      contextWindow: 163840,
-      maxTokens: 16384,
+      contextWindow: 128000,
+      maxTokens: 16000,
     } satisfies Model<"openai-completions">,
     "deepseek/deepseek-chat-v3-0324": {
       id: "deepseek/deepseek-chat-v3-0324",
@@ -1393,9 +1393,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 0.75,
-        output: 3.75,
-        cacheRead: 0.075,
+        input: 1.5,
+        output: 7.5,
+        cacheRead: 0.15,
         cacheWrite: 0.041667,
       },
       contextWindow: 1000000,
@@ -1410,9 +1410,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 0.75,
-        output: 3.75,
-        cacheRead: 0.075,
+        input: 1.5,
+        output: 7.5,
+        cacheRead: 0.15,
         cacheWrite: 0.041667,
       },
       contextWindow: 1000000,
@@ -1427,9 +1427,9 @@ export const CUSTOM_MODELS = {
       reasoning: true,
       input: ["text", "image"],
       cost: {
-        input: 0.75,
-        output: 3.75,
-        cacheRead: 0.075,
+        input: 1.5,
+        output: 7.5,
+        cacheRead: 0.15,
         cacheWrite: 0.041667,
       },
       contextWindow: 1000000,
@@ -1650,7 +1650,7 @@ export const CUSTOM_MODELS = {
       cost: {
         input: 0.14,
         output: 0.4,
-        cacheRead: 0.044,
+        cacheRead: 0.039,
         cacheWrite: 0,
       },
       contextWindow: 262144,
@@ -2073,9 +2073,9 @@ export const CUSTOM_MODELS = {
       reasoning: false,
       input: ["text"],
       cost: {
-        input: 0.02,
-        output: 0.04,
-        cacheRead: 0,
+        input: 0.05,
+        output: 0.08,
+        cacheRead: 0.025,
         cacheWrite: 0,
       },
       contextWindow: 131072,
@@ -4463,7 +4463,7 @@ export const CUSTOM_MODELS = {
     } satisfies Model<"openai-completions">,
     "openrouter/free": {
       id: "openrouter/free",
-      name: "OpenRouter Free Models Router",
+      name: "OpenRouter: Free Models Router",
       api: "openai-completions",
       provider: "kilo",
       baseUrl: "https://api.kilo.ai/api/gateway",
@@ -5203,7 +5203,7 @@ export const CUSTOM_MODELS = {
       cost: {
         input: 0.6,
         output: 3.6,
-        cacheRead: 0.1,
+        cacheRead: 0,
         cacheWrite: 0,
       },
       contextWindow: 256000,
@@ -5377,7 +5377,7 @@ export const CUSTOM_MODELS = {
         cacheWrite: 0,
       },
       contextWindow: 262144,
-      maxTokens: 65536,
+      maxTokens: 131072,
     } satisfies Model<"openai-completions">,
     "qwen/qwen3.8-flash": {
       id: "qwen/qwen3.8-flash",
@@ -5711,7 +5711,7 @@ export const CUSTOM_MODELS = {
       reasoning: false,
       input: ["text"],
       cost: {
-        input: 0,
+        input: 0.05,
         output: 0,
         cacheRead: 0,
         cacheWrite: 0,
@@ -5925,7 +5925,7 @@ export const CUSTOM_MODELS = {
     } satisfies Model<"openai-completions">,
     "tencent/hy4.1-flash": {
       id: "tencent/hy4.1-flash",
-      name: "Tencent: Hy4.1 flash (new)",
+      name: "Tencent: Hy4.1 flash",
       api: "openai-completions",
       provider: "kilo",
       baseUrl: "https://api.kilo.ai/api/gateway",
@@ -6756,6 +6756,23 @@ export const CUSTOM_MODELS = {
       contextWindow: 1048576,
       maxTokens: 131072,
     } satisfies Model<"openai-completions">,
+    "z-ai/glm-5.4:tee": {
+      id: "z-ai/glm-5.4:tee",
+      name: "Z.ai: GLM 5.4 (TEE)",
+      api: "openai-completions",
+      provider: "kilo",
+      baseUrl: "https://api.kilo.ai/api/gateway",
+      reasoning: true,
+      input: ["text", "image"],
+      cost: {
+        input: 1.4,
+        output: 4.4,
+        cacheRead: 0.25998,
+        cacheWrite: 0,
+      },
+      contextWindow: 262144,
+      maxTokens: 131072,
+    } satisfies Model<"openai-completions">,
     "z-ai/glm-5v-turbo": {
       id: "z-ai/glm-5v-turbo",
       name: "GLM-5V-Turbo",
@@ -7222,7 +7239,7 @@ export const CUSTOM_MODELS = {
       provider: "kilo",
       baseUrl: "https://api.kilo.ai/api/gateway",
       reasoning: true,
-      input: ["text"],
+      input: ["text", "image"],
       cost: {
         input: 1.8,
         output: 5.75,
