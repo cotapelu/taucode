@@ -7,22 +7,6 @@ Taucode là một coding agent chuyên sâu, tích hợp toàn bộ công cụ p
 
 > **Thương hiệu:** tên lệnh và package đã chuẩn hoá về `taucode` (repository `github:cotapelu/taucode`). Lệnh cài đặt và binary đều sử dụng tên `taucode`.
 
-## Công cụ có sẵn
-
-| Tool | Chức năng |
-|------|-----------|
-| `todo_tool` | Quản lý todo (tạo, cập nhật, xóa task) |
-| `memory_tool` | Lưu/truy xuất memory (add, list, get, delete, search) |
-| `team_run` | Tạo và chạy team multi-agent (song song, nền) |
-| `tool_template` | Mẫu đăng ký tool mới |
-| `skill_reader` | Đọc nội dung skill `.md` |
-| `subtool_loader` | HTTP subtool (run, find, list, stats, help) |
-| `bash_action` | Thực thi bash command (run, find, list, stats, help) |
-| `session_tool` | Quản lý session (list, info, create, switch, rename, tag, delete) |
-| `master_tool` | Chạy command `category.action` qua master tool |
-| `provider_command` | Lệnh provider (kilo, ofm, nvidia) |
-| `team_command` | Lệnh quản lý team |
-
 ## Cài đặt
 
 Cài đặt từ bản build đã sẵn sàng trên GitHub Releases (không cần build):
@@ -53,6 +37,22 @@ npm install
 npm run build
 npm test
 ```
+
+## Công cụ có sẵn
+
+| Tool | Chức năng |
+|------|-----------|
+| `todo_tool` | Quản lý todo (tạo, cập nhật, xóa task) |
+| `memory_tool` | Lưu/truy xuất memory (add, list, get, delete, search) |
+| `team_run` | Tạo và chạy team multi-agent (song song, nền) |
+| `tool_template` | Mẫu đăng ký tool mới |
+| `skill_reader` | Đọc nội dung skill `.md` |
+| `subtool_loader` | HTTP subtool (run, find, list, stats, help) |
+| `bash_action` | Thực thi bash command (run, find, list, stats, help) |
+| `session_tool` | Quản lý session (list, info, create, switch, rename, tag, delete) |
+| `master_tool` | Chạy command `category.action` qua master tool |
+| `provider_command` | Lệnh provider (kilo, ofm, nvidia) |
+| `team_command` | Lệnh quản lý team |
 
 ## API Compatibility
 
