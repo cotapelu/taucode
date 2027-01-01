@@ -2325,3 +2325,27 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 ### Verify (exit codes)
 - scoped session-tool 243/243 EXIT=0 · typecheck EXIT=0 (after TS4111 fix) · lint EXIT=0 · full suite **5014/5014** EXIT=0 · branches raw 87.63%→87.95%
 - router.ts uncovered 26→**2/52** · operations/handoff.ts **0/49** · handoff.ts **0/6** · repo total 1047→**1020**
+
+---
+
+## [2027-01-01 10:30] Cycle 105 — lane.ts 23→18: all testable branches covered; residual 18 = NOT TESTABLE with contract evidence
+- **Type**: Proactive improvement (§16 coverage debt, T)
+- **Priority**: MEDIUM
+- **Duration**: ~30 minutes (measured; 1 mid-cycle fix: Map constructor shape + arm-semantics investigation via branchMap counts, no guessing)
+- **Status**: ✅ Completed — all gates EXIT=0
+- **Test Delta**: +7 tests (5014 → **5021**, 343 files, 0 fail)
+
+### What (branchMap-count driven — decoded which ARM was uncovered, not just the line)
+- 7 tests in lane-stream.test.ts restoreAliases describe: nameless content block (L82), nameless toolCall (L89), non-array partial content (L99), non-array content in scrub (L110 cond), alias map with undefined value → `?? ''` fallbacks (L82/L89 ?? arms), array content without contentIndex → `?? -1` (L110), non-Error throw → String() (L201).
+- First pass covered only 2/5 targets; branchMap counts revealed the real uncovered arms were the NULLISH FALLBACKS inside assignments (reachable only via malformed map / missing contentIndex), not the visible conditions. Fixed with 2 more targeted tests → all 5 targets green.
+
+### lane.ts residual 18/124 — ALL NOT TESTABLE (contract evidence)
+- L121+L124×2+L125×2+L128×4+L129×4 (13): `createDsmlScrubber().flush()` ALWAYS returns '' (transport.ts contract comment, Cycle 175: "Every flush withholds… alternate was unreachable and has been removed"); flushScrubberTail is internal, no injection seam.
+- L97: caller isAliasedToolcallEvent guards aliases!==null. L105: caller isTextDeltaEvent guards string delta.
+- L288: withIdleTimeout returns body as-is only when !(ms>0)||body==null; sseGuard pre-rejects null body, IDLE_MS=300_000>0 → null arm unreachable.
+- L337/L343: HeadBufferLike.text is typed string + String() coercion → non-string arms dead-by-construction (Cycle 101 classification upheld).
+
+### Verify (exit codes)
+- scoped lane-stream 27/27 EXIT=0 · typecheck EXIT=0 · full suite **5021/5021** EXIT=0 · branches raw 87.95%→88.01%
+- lane.ts uncovered 23→**18** (all classified) · repo total 1020→**1015**
+- No production code touched this cycle (tests + docs only).

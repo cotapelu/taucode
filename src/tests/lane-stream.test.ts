@@ -255,4 +255,95 @@ describe("restoreAliases", () => {
     const out = await drain(restoreAliases(inner([]), new Map()));
     expect(out).toEqual([]);
   });
+
+  // Cycle 105: branch-map-driven coverage of the rename/scrub guard arms the
+  // tests above never reach. Each pins one previously-uncovered branch.
+  it("leaves a content block without a name untouched while renaming the toolCall (L82 arm)", async () => {
+    const aliases = new Map([["read_ofm1", "read"]]);
+    const event = {
+      type: "toolcall-start",
+      contentIndex: 0,
+      partial: { content: [{ type: "text" }] }, // block present, name absent
+      toolCall: { name: "read_ofm1" },
+    };
+    const out = await drain(restoreAliases(inner([event]), aliases));
+    expect(out[0].toolCall.name).toBe("read");
+    expect(out[0].partial.content[0]).toEqual({ type: "text" });
+  });
+
+  it("renames the aliased block while a nameless toolCall is skipped (L89 arm)", async () => {
+    const aliases = new Map([["read_ofm1", "read"]]);
+    const event = {
+      type: "toolcall-start",
+      contentIndex: 0,
+      partial: { content: [{ type: "tool", name: "read_ofm1" }] },
+      toolCall: {}, // call present, name absent
+    };
+    const out = await drain(restoreAliases(inner([event]), aliases));
+    expect(out[0].partial.content[0].name).toBe("read");
+    expect(out[0].toolCall).toEqual({});
+  });
+
+  it("survives a non-array partial content on a toolcall event (L99 arm)", async () => {
+    const aliases = new Map([["read_ofm1", "read"]]);
+    const event = {
+      type: "toolcall-delta",
+      partial: { content: "not-an-array" },
+      toolCall: { name: "read_ofm1" },
+    };
+    const out = await drain(restoreAliases(inner([event]), aliases));
+    expect(out[0].toolCall.name).toBe("read");
+    expect(out[0].partial.content).toBe("not-an-array");
+  });
+
+  it("scrubs a text delta whose partial content is not an array (L110 arm)", async () => {
+    const event = {
+      type: "text_delta",
+      delta: "hello <｜DSML｜reasoning｜>world",
+      partial: { content: "nope" },
+    };
+    const out = await drain(restoreAliases(inner([event]), new Map(), { scrubDsml: true }));
+    expect(out[0].delta).toBe("hello world");
+    expect(out[0].partial.content).toBe("nope");
+  });
+
+  it("falls back to an empty name when the alias map holds a non-string value (L82/L89 ?? arms)", async () => {
+    // aliases.has(name) is true but get(name) is undefined → the `?? ''`
+    // fallbacks in both rename helpers fire (malformed-map boundary case).
+    const aliases = new Map<string, string | undefined >([["read_ofm1", undefined]]);
+    const event = {
+      type: "toolcall-start",
+      contentIndex: 0,
+      partial: { content: [{ type: "tool", name: "read_ofm1" }] },
+      toolCall: { name: "read_ofm1" },
+    };
+    const out = await drain(restoreAliases(inner([event]), aliases as Map<string, string>));
+    expect(out[0].partial.content[0].name).toBe("");
+    expect(out[0].toolCall.name).toBe("");
+  });
+
+  it("indexes a content array without contentIndex as -1 (L110 ?? arm)", async () => {
+    // Array content but no contentIndex → `?? -1` → content[-1] is undefined
+    // → the block write is skipped, the scrubbed delta still flows.
+    const event = {
+      type: "text_delta",
+      delta: "plain text",
+      partial: { content: [{ type: "text", text: "stale" }] },
+    };
+    const out = await drain(restoreAliases(inner([event]), new Map(), { scrubDsml: true }));
+    expect(out[0].delta).toBe("plain text");
+    expect(out[0].partial.content[0].text).toBe("stale"); // block untouched
+  });
+
+  it("stringifies a non-Error throw into the error event (L201 arm)", async () => {
+    const throwing = {
+      [Symbol.asyncIterator]: async function* () {
+        yield { type: "text_delta", delta: "x" };
+        throw "boom"; // not an Error instance
+      },
+    };
+    const out = await drain(restoreAliases(throwing as any, new Map()));
+    expect(out.at(-1).type).toBe("error");
+    expect(out.at(-1).error.errorMessage).toContain("boom");
+  });
 });
