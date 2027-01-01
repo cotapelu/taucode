@@ -14,6 +14,7 @@ import {
   sessionSeedOf,
 } from '../lane.js';
 import { sessionFor, rotateSession } from '../fingerprint.js';
+import { friendlyMessage } from '../transport.js';
 
 const collect = async (stream: AsyncIterable<unknown>) => {
   const events: any[] = [];
@@ -214,6 +215,50 @@ describe('sseGuard', () => {
     const next = (async () => jsonResponse('garbage text')) as unknown as typeof fetch;
     const guarded = sseGuard(next);
     await expect(guarded('http://x')).rejects.toThrow(/non-stream body/);
+  });
+});
+
+// Cycle 101: branch-map-driven coverage of the defensive/format arms the
+// happy-path tests above never reach. Each assertion pins a contract verified
+// by reading the source (friendlyMessage rules, SNIFF_BYTES=4096, HeadBufferLike).
+describe('branch coverage (Cycle 101)', () => {
+  it('translateError: non-string errorMessage goes through the JSON.stringify arm untouched when no rule matches', () => {
+    // Precondition, asserted not assumed: no FRIENDLY_RULES regex matches '42'.
+    expect(friendlyMessage('42')).toBeNull();
+    const event = { type: 'error', error: { errorMessage: 42 } } as any;
+    const out = translateError(event);
+    // toStringSafe(42) → '42' → friendlyMessage null → original value preserved.
+    expect(out.error.errorMessage).toBe(42);
+    // An object errorMessage stringifies for rule-matching but is likewise preserved.
+    expect(friendlyMessage('{"code":7}')).toBeNull();
+    const objEvent = { type: 'error', error: { errorMessage: { code: 7 } } } as any;
+    expect(translateError(objEvent).error.errorMessage).toEqual({ code: 7 });
+  });
+
+  it('sseGuard: a bodied response with NO content-type header is sniffed, not passed through', async () => {
+    // isSseContentType's `?? ''` arm: missing header → '' → not SSE → sniff.
+    // Probed precondition: a constructed Response auto-adds
+    // 'text/plain;charset=UTF-8', and response Headers are immutable — so the
+    // genuinely header-less case needs a Response-like object with empty Headers.
+    const bodyStream = new Response('data: hi\n\n').body as ReadableStream<Uint8Array>;
+    const headerless = { ok: true, status: 200, statusText: '', headers: new Headers(), body: bodyStream };
+    const next = (async () => headerless) as unknown as typeof fetch;
+    const guarded = sseGuard(next);
+    const response = await guarded('http://x');
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    expect(await response.text()).toBe('data: hi\n\n');
+  });
+
+  it('sseGuard: a JSON body larger than SNIFF_BYTES is read to the end, never truncated at the head', async () => {
+    // head.done === false arm: body > 4096 bytes → readRemainder completes it.
+    const padding = 'x'.repeat(5000);
+    const body = JSON.stringify({ id: 'big', choices: [{ index: 0, message: { role: 'assistant', content: padding } }] });
+    expect(body.length).toBeGreaterThan(4096); // SNIFF_BYTES precondition
+    const next = (async () => new Response(body, { status: 200, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch;
+    const guarded = sseGuard(next);
+    const text = await (await guarded('http://x')).text();
+    expect(text).toContain(padding); // full content survives the fold — no 4096 truncation
+    expect(text).toContain('data: [DONE]');
   });
 });
 

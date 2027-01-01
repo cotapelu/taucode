@@ -2248,3 +2248,22 @@ The old mocks MASKED the bug: `FakeStyle.bold()` returned plain text — they en
 - router.ts 26 remaining branches (tmpdir harness for FS-side-effect handlers)
 - ofm-provider commands.ts 28 + lane.ts 26 (not yet classified)
 - PENDING user decision: ws HIGH CVE lockfile fix — deadline 2027-01-02
+
+---
+
+## [2027-01-01 08:20] Cycle 101 — ofm-provider classified; lane.ts cheap batch: 26→23 uncovered, suite 4999
+- **Type**: Proactive improvement (§16 coverage debt, T)
+- **Priority**: MEDIUM
+- **Duration**: ~25 minutes (measured)
+- **Status**: ✅ Completed — all gates EXIT=0
+- **Test Delta**: +3 tests (4996 → **4999**, 342 files, 0 fail)
+
+### Classification (committed f35dff4) + cheap batch
+- lane.ts: mostly testable via EXISTING injectable-fetch harness (no global mocks). 3 new tests: toStringSafe JSON arm (precondition `friendlyMessage('42')===null` asserted, not assumed), isSseContentType `?? ''` arm (Response-like with genuinely empty Headers — probed: constructed Response auto-adds text/plain + headers immutable), SNIFF_BYTES overflow arm (>4096-byte JSON read to end, no truncation — invariant asserted on full padding).
+- NOT TESTABLE classified: L337/L343 head.text/text non-string arms — `HeadBufferLike.text: string` contract + String() coercion make them defensive-by-construction. L288 applyIdleGuard null-arm needs withIdleTimeout contract check (queued).
+- commands.ts (28): mixed — cheap unit branches (guards/validations/`?? 0`) need export-map check; harness-dependent branches reuse ofm-command.gaps/ofm-chains-decide harnesses. Full per-branch plan in TODO.md.
+
+### Verify (exit codes)
+- scoped lane 28/28 EXIT=0 · full suite **4999/4999** EXIT=0 · branches raw 87.46%→87.5%
+- lane.ts uncovered 26→**23** · repo total 1061→**1058**
+- One mid-cycle correction: first draft of the no-content-type test ASSUMED constructed Response has no CT — precondition assertion caught undici's auto text/plain → rewrote with Response-like object. Probe-first discipline worked as designed.
