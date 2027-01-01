@@ -1,58 +1,61 @@
 # Taucode - Professional AI Coding Agent CLI/SDK
 
-[![npm version](https://img.shields.io/npm/v/taucode?style=flat-square)](https://www.npmjs.com/package/taucode)
 [![license](https://img.shields.io/github/license/cotapelu/taucode?style=flat-square)](LICENSE)
 
-Taucode là một coding agent chuyên sâu, tích hợp toàn bộ công cụ phát triển phần mềm AI-ready. Xây dựng trên nền tảng **Pi SDK** (`@earendil-works/pi-coding-agent`, `@earendil-works/pi-ai`, `@earendil-works/pi-tui`, `@earendil-works/pi-agent-core`).
+Taucode is a professional, deep coding agent that integrates the full set of AI-ready software development tools. It is built on the **Pi SDK** family: `@earendil-works/pi-coding-agent`, `@earendil-works/pi-ai`, `@earendil-works/pi-tui`, `@earendil-works/pi-agent-core`.
 
-> **Thương hiệu:** tên lệnh và package đã chuẩn hoá về `taucode` (repository `github:cotapelu/taucode`). Lệnh cài đặt và binary đều sử dụng tên `taucode`.
+> **Brand:** command and package names are standardized to `taucode` (repository `github:cotapelu/taucode`); both the install command and the binary use the name `taucode`.
 
-## Cài đặt
+## Requirements
 
-Cài đặt từ bản build đã sẵn sàng trên GitHub Releases (không cần build):
+- Node.js >= 22.19
+
+## Install
+
+Prebuilt artifacts are published on GitHub Releases (no build required):
 
 ```bash
 npm i -g https://github.com/cotapelu/taucode/releases/latest/download/taucode.tgz
 ```
 
-Sau đó chạy:
+Then:
 
 ```bash
 taucode --help
 ```
 
-## Cách dùng
+## Usage
 
 ```bash
-tau          # chạy interactive agent
-taucode      # chạy interactive agent (tên đầy đủ)
+tau                              # interactive agent (short alias)
+taucode                          # interactive agent (full name)
+taucode "<prompt>"              # run a prompt (interactive on a TTY, print mode otherwise)
+taucode --print "<prompt>"      # run a prompt non-interactively
+taucode --continue             # resume the most recent session
+taucode --session <id|path>   # resume a specific session
+taucode --mode json "<prompt>" # stream JSON events instead of text
+taucode --metrics               # emit Prometheus-formatted metrics and exit
+taucode session list|info <id>|create|switch <id>|rename <id> <name>|tag <id> <tag>|delete <id> --yes
+taucode --help; taucode --version
 ```
 
-## Phát triển
+Options: `--model <id>`, `--provider <id>` override model and provider.
 
-```bash
-git clone https://github.com/cotapelu/taucode.git
-cd taucode
-npm install
-npm run build
-npm test
-```
+## Tools
 
-## Công cụ có sẵn
-
-| Tool | Chức năng |
-|------|-----------|
-| `todo_tool` | Quản lý todo (tạo, cập nhật, xóa task) |
-| `memory_tool` | Lưu/truy xuất memory (add, list, get, delete, search) |
-| `team_run` | Tạo và chạy team multi-agent (song song, nền) |
-| `tool_template` | Mẫu đăng ký tool mới |
-| `skill_reader` | Đọc nội dung skill `.md` |
+| Tool | Function |
+|------|----------|
+| `todo_tool` | Task management (create, update, delete tasks) |
+| `memory_tool` | Memory save/retrieve (add, list, get, delete, search) |
+| `team_run` | Create and run multi-agent teams (parallel, background) |
+| `tool_template` | Template for registering new tools |
+| `skill_reader` | Read `.md` skill content |
 | `subtool_loader` | HTTP subtool (run, find, list, stats, help) |
-| `bash_action` | Thực thi bash command (run, find, list, stats, help) |
-| `session_tool` | Quản lý session (list, info, create, switch, rename, tag, delete) |
-| `master_tool` | Chạy command `category.action` qua master tool |
-| `provider_command` | Lệnh provider (kilo, ofm, nvidia) |
-| `team_command` | Lệnh quản lý team |
+| `bash_action` | Execute bash commands (run, find, list, stats, help) |
+| `session_tool` | Session management (list, info, create, switch, rename, tag, delete) |
+| `master_tool` | Run `category.action` commands via the master tool |
+| `provider_command` | Provider commands (kilo, ofm, nvidia) |
+| `team_command` | Team management commands |
 
 ## API Compatibility
 
@@ -61,11 +64,9 @@ npm test
 - Build: TypeScript, Vite-plus, Vitest, ESLint, Prettier
 - Runtime: Node.js 22.19+
 
-**Deprecation Status:**
-- No deprecated APIs in use. Dependencies are pinned in `package-lock.json` and updates are performed via `npm update` within semver ranges.
+**Deprecation Status:** None in use. Dependencies are pinned in `package-lock.json`; updates are applied via `npm update` within semver ranges.
 
-**Fallback Strategy:**
-- Not applicable (no deprecated APIs). If future deprecations arise, we will use feature detection and polyfills where appropriate.
+**Fallback Strategy:** Not applicable (no deprecated APIs).
 
 **Migration Plan:**
 - Monthly check for outdated dependencies (`npm outdated`).
@@ -78,26 +79,36 @@ npm test
 
 ## Observability
 
-Taucode cung cấp các lệnh và metric nội dung:
-
 ```bash
-# Human-readable (default)
+# Prometheus-formatted metrics
 taucode --metrics
 
 # Machine-readable JSON events
 taucode --mode json "<prompt>"
 ```
 
-Metric bao gồm: registered commands, total executions, success rate, per-command count & average duration, cache stats, và recent errors. Hữu ích cho SLO monitoring và capacity planning.
+Metrics include: registered commands, total executions, success rate, per-command count & average duration, cache stats, and recent errors. Useful for SLO monitoring and capacity planning.
 
-Logs có cấu trúc JSON, mỗi dòng kèm correlation ID (`PI_RUN_ID`), level ERROR/WARN/INFO/DEBUG. Không ghi PII vào log.
+Logs are structured JSON; every line carries a correlation ID (`PI_RUN_ID`) and a level (ERROR/WARN/INFO/DEBUG). No PII is logged.
 
 ## Compliance
 
-Xem `docs/COMPLIANCE.md` cho compliance matrix (GDPR, HIPAA, PCI, SOX, COPPA, SOC 2) và audit evidence.
+See [docs/COMPLIANCE.md](docs/COMPLIANCE.md) for the compliance matrix (GDPR, HIPAA, PCI-DSS, SOX, COPTA, SOC 2) and audit evidence.
 
-Taucode là developer tooling CLI/SDK, không xử lý dữ liệu cá nhân (PII), không xử lý giao dịch thanh toán, không lưu bản ghi sức khỏe, không tiếp cận trẻ em dưới 13 tuổi, không phải hệ thống tài chính công ty công khai → tất cả các tiêu chuẩn trên đều **N/A** (Not Applicable) cho phạm vi hiện tại.
+Taucode is developer tooling (CLI/SDK): it does not process personal data (PII), handle payment/financial transactions, store health records, or target children under 13; it is not a public-company financial system. All listed standards are **N/A (Not Applicable)** for the current scope.
+
+## Development
+
+```bash
+git clone https://github.com/cotapelu/taucode.git
+cd taucode
+npm install
+npm run build
+npm test
+```
+
+Quality gates (scripts): lint, typecheck, coverage gate, secret-scan, architecture-check, mutation-check, compliance-check, pii-scan, config-check, artifact-verify, package-audit, observability-check, worker-race-check, chaos-check, cli-smoke (integration/contract/performance).
 
 ## License
 
-Apache License 2.0 - xem file [LICENSE](LICENSE).
+Apache License 2.0 - see [LICENSE](LICENSE).
